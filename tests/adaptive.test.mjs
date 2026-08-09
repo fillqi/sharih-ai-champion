@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  evaluateAdaptiveQuiz,
+  normalizeQuizQuestions,
+  toPublicQuestion,
+} from "../src/lib/adaptive.ts";
+
+const rawQuestions = [
+  {
+    id: "fractions-easy",
+    questionText: "ما معنى توحيد المقامات؟",
+    questionType: "mcq",
+    options: ["جعل المقامات متساوية", "جمع البسط فقط", "حذف المقام", "ضرب الناتج"],
+    correctAnswer: "جعل المقامات متساوية",
+    explanationAr: "نوحّد المقامات قبل جمع الكسور المختلفة.",
+    concept: "جمع الكسور",
+    difficulty: "easy",
+    learningObjective: "يفهم سبب توحيد المقامات",
+  },
+  {
+    id: "fractions-medium",
+    questionText: "أي خطوة تسبق جمع كسرين مختلفي المقام؟",
+    questionType: "mcq",
+    options: ["توحيد المقامات", "جمع المقامات", "حذف البسط", "تقريب الكسر"],
+    correctAnswer: "توحيد المقامات",
+    explanationAr: "نحوّل الكسرين إلى مقام مشترك أولًا.",
+    concept: "جمع الكسور",
+    difficulty: "medium",
+    learningObjective: "يطبق توحيد المقامات",
+  },
+  {
+    id: "decimals-hard",
+    questionText: "ما أفضل طريقة لمقارنة عددين عشريين؟",
+    questionType: "mcq",
+    options: ["محاذاة المنازل", "حذف الفاصلة", "جمع العددين", "تغيير الإشارة"],
+    correctAnswer: "محاذاة المنازل",
+    explanationAr: "نقارن المنازل المتناظرة بعد محاذاة الفاصلة.",
+    concept: "الأعداد العشرية",
+    difficulty: "hard",
+    learningObjective: "يقارن الأعداد العشرية",
+  },
+];
+
+test("public questions never expose answer keys or explanations", () => {
+  const normalized = normalizeQuizQuestions("lesson-1", rawQuestions);
+  const publicQuestion = toPublicQuestion(normalized[0]);
+
+  assert.equal("correctAnswer" in publicQuestion, false);
+  assert.equal("explanationAr" in publicQuestion, false);
+  assert.equal(publicQuestion.concept, "جمع الكسور");
+  assert.equal(publicQuestion.difficulty, "easy");
+});
+
+test("a confident mistake targets another question for the same weak concept", () => {
+  const questions = normalizeQuizQuestions("lesson-1", rawQuestions);
+  const result = evaluateAdaptiveQuiz(questions, [
+    {
+      questionId: "fractions-easy",
+      selectedAnswer: "جمع البسط فقط",
+      confidence: "confident",
+      answeredAt: 1,
+    },
+  ]);
+
+  assert.deepEqual(result.weakConcepts, ["جمع الكسور"]);
+  assert.equal(result.nextTarget?.nextQuestionId, "fractions-medium");
+  assert.equal(result.nextTarget?.reason, "reinforce_weak_concept");
+});
+
+test("confidence changes mastery evidence even when the selected answer is correct", () => {
+  const questions = normalizeQuizQuestions("lesson-1", rawQuestions);
+  const confident = evaluateAdaptiveQuiz(questions, [
+    {
+      questionId: "fractions-easy",
+      selectedAnswer: "جعل المقامات متساوية",
+      confidence: "confident",
+      answeredAt: 1,
+    },
+  ]);
+  const guessed = evaluateAdaptiveQuiz(questions, [
+    {
+      questionId: "fractions-easy",
+      selectedAnswer: "جعل المقامات متساوية",
+      confidence: "guessed",
+      answeredAt: 1,
+    },
+  ]);
+
+  assert.ok(confident.mastery[0].score > guessed.mastery[0].score);
+  assert.equal(confident.score, guessed.score);
+});
