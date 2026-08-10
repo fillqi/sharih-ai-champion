@@ -316,11 +316,12 @@ export default function PitchDeck() {
     <SlideWrapper>
       <div className="flex flex-col items-center justify-center w-full max-w-6xl">
         <h1 className="text-5xl font-bold mb-4 text-slate-100">فريق تحدي AI Champion 2026</h1>
-        <p className="text-lg text-slate-400 mb-14">عضو الفريق المسجّل والمسؤول عن تطوير نسخة التحدي.</p>
+        <p className="text-lg text-slate-400 mb-14">تطوير تقني وتجربة تعليمية عربية في فريق واحد.</p>
         
-        <div className="w-full max-w-md">
+        <div className="grid w-full max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
           {[
-            { name: "فيصل محمد الفيفي", role: "قائد ومطوّر المشروع / تكامل Gemini", tag: "عضو الفريق" },
+            { name: "فيصل محمد الفيفي", role: "قائد الفريق والمطوّر التقني", tag: "قائد الفريق" },
+            { name: "إيلاف فالح العتيبي", role: "مسؤولة تجربة المستخدم والمحتوى التعليمي", tag: "عضو الفريق" },
           ].map((member, i) => (
             <motion.div 
               key={i}

@@ -67,7 +67,7 @@ export default function ProgressPage() {
         </div>
         <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">
           <Info className="h-4 w-4" />
-          {data.attemptCount > 0 ? "بيانات هذه الجلسة" : "أكمل اختبارًا لتظهر الخريطة"}
+          {data.attemptCount > 0 ? "بيانات محفوظة محليًا" : "أكمل اختبارًا لتظهر الخريطة"}
         </div>
       </FadeIn>
 

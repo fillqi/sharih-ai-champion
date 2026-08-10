@@ -36,6 +36,7 @@ interface LearningPathResponse {
       processingStatus: Lesson["processingStatus"];
       hasVideo: boolean;
       hasAudio: boolean;
+      completed: boolean;
     }
   >;
 }
@@ -44,15 +45,57 @@ export default function LearningPathPage() {
   const params = useParams();
   const id = params.id as string;
   const [chapterData, setChapterData] = useState<LearningPathResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    if (id) {
-       fetch(`/api/chapters/${id}`)
-        .then(res => res.json())
-        .then((data: LearningPathResponse) => setChapterData(data))
-        .catch(err => console.error(err));
-    }
+    if (!id) return;
+    let cancelled = false;
+    let refreshTimer: number | undefined;
+
+    const loadChapter = async () => {
+      try {
+        const visitorId = window.localStorage.getItem("sharih-visitor-id") || "";
+        const query = visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : "";
+        const response = await fetch(`/api/chapters/${id}${query}`, { cache: "no-store" });
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          const message =
+            payload !== null && typeof payload === "object" && "error" in payload
+              ? String((payload as { error: unknown }).error)
+              : "تعذر تحميل مسار التعلم";
+          throw new Error(message);
+        }
+        if (cancelled) return;
+
+        const data = payload as LearningPathResponse;
+        setChapterData(data);
+        setLoadError("");
+        if (
+          data.chapter.processingStatus !== "complete" &&
+          data.chapter.processingStatus !== "failed"
+        ) {
+          refreshTimer = window.setTimeout(loadChapter, 3000);
+        }
+      } catch (error) {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "تعذر تحميل مسار التعلم");
+      }
+    };
+
+    void loadChapter();
+    return () => {
+      cancelled = true;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+    };
   }, [id]);
+
+  if (!chapterData && loadError) {
+    return (
+      <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
+        <p className="mb-4 font-bold">{loadError}</p>
+        <Link href="/dashboard/subjects" className="font-bold text-primary hover:underline">ارجع إلى موادك</Link>
+      </div>
+    );
+  }
 
   if (!chapterData) {
      return <div className="text-center py-20 text-slate-500">جاري تحميل مسار التعلم...</div>;
@@ -75,6 +118,11 @@ export default function LearningPathPage() {
           <FileText className="h-4 w-4" />
           {chapter.sourceKind === "audio" ? "تسجيل محاضرة" : "ملف PDF"} • {chapter.sourceSegmentCount} مراجع موثقة
         </div>
+        {chapter.processingError && (
+          <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
+            {chapter.processingError}
+          </p>
+        )}
       </FadeIn>
 
       {/* AI Agents Generation Banner */}
@@ -124,7 +172,7 @@ export default function LearningPathPage() {
           <div className="absolute right-[23px] top-4 bottom-8 w-0.5 bg-border -z-10" />
 
           {lessons.map((lesson) => {
-            const isCompleted = false; // Update this with attempt state if applicable
+            const isCompleted = lesson.completed;
             const isAvailable = lesson.processingStatus === "complete";
             const isLocked = !isAvailable;
 

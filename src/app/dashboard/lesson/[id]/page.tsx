@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3 } from "lucide-react";
+import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3, Loader2, Volume2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -31,15 +31,44 @@ export default function LessonPage() {
   const [activeTab, setActiveTab] = useState<LessonTab>("read");
   const [hasEngaged, setHasEngaged] = useState(false);
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    if (id) {
-       fetch(`/api/lessons/${id}`)
-        .then(res => res.json() as Promise<Lesson>)
-        .then(data => setLesson(data))
-        .catch(console.error);
-    }
+    if (!id) return;
+    let cancelled = false;
+
+    fetch(`/api/lessons/${id}`, { cache: "no-store" })
+      .then(async (response) => {
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          const message =
+            payload !== null && typeof payload === "object" && "error" in payload
+              ? String((payload as { error: unknown }).error)
+              : "تعذر تحميل الدرس";
+          throw new Error(message);
+        }
+        return payload as Lesson;
+      })
+      .then((data) => {
+        if (!cancelled) setLesson(data);
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "تعذر تحميل الدرس");
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
+
+  if (!lesson && loadError) {
+    return (
+      <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
+        <p className="mb-4 font-bold">{loadError}</p>
+        <Link href="/dashboard/subjects" className="font-bold text-primary hover:underline">ارجع إلى موادك</Link>
+      </div>
+    );
+  }
 
   if (!lesson) {
     return <div className="p-20 text-center text-slate-500 font-bold">جاري تحميل الدرس...</div>;
@@ -163,23 +192,26 @@ function ReadTabContent({ text, evidence, onScrollEnd }: { text: string, evidenc
 function WatchTabContent({ lesson }: { lesson: Lesson }) {
   const [hasMarkedWatched, setHasMarkedWatched] = useState(false);
   const { videoUrl, audioUrl, sceneConfig } = lesson;
+  const [resolvedAudioUrl, setResolvedAudioUrl] = useState(audioUrl);
+  const [audioProvider, setAudioProvider] = useState<"gemini" | "elevenlabs" | null>(lesson.audioProvider || null);
+  const [isPreparingAudio, setIsPreparingAudio] = useState(false);
+  const [pendingAutoplay, setPendingAutoplay] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fallbackSceneIndex, setFallbackSceneIndex] = useState(0);
+  const [playbackError, setPlaybackError] = useState("");
 
-  // Fallback scenes if AI didn't provide enough or missing config
-  const rawScenes: SceneConfig[] = Array.isArray(sceneConfig) && sceneConfig.length > 0 ? sceneConfig : [
-    { type: "title", title: lesson.titleAr || "مقدمة", subtitle: "جاري تشغيل الصوتيات" },
-    { type: "bullets", title: "محتوى الدرس", points: ["النقاط الأساسية", "المفاهيم", "الخلاصة"] }
-  ];
-  
-  // Format the scenes to guarantee a minimum length and layout
-  const scenes = rawScenes.map((s, index) => ({
+  const scenes = (Array.isArray(sceneConfig) ? sceneConfig : []).map((s, index) => ({
     ...s,
     id: `scene-${index}`,
   }));
+
+  useEffect(() => {
+    setResolvedAudioUrl(audioUrl);
+    setAudioProvider(lesson.audioProvider || null);
+  }, [audioUrl, lesson.audioProvider]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -198,17 +230,33 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
       audio.removeEventListener('loadedmetadata', updateDuration);
       audio.removeEventListener('ended', onEnded);
     };
-  }, [audioUrl]);
+  }, [resolvedAudioUrl]);
 
   useEffect(() => {
-    if (!isPlaying || audioUrl || videoUrl || scenes.length < 2) return;
+    if (!pendingAutoplay || !resolvedAudioUrl || !audioRef.current) return;
+
+    const audio = audioRef.current;
+    audio.load();
+    void audio.play()
+      .then(() => {
+        setIsPlaying(true);
+        setPendingAutoplay(false);
+      })
+      .catch(() => {
+        setPendingAutoplay(false);
+        setPlaybackError("جهزنا الصوت، لكن المتصفح منع التشغيل التلقائي. اضغط تشغيل مرة ثانية.");
+      });
+  }, [pendingAutoplay, resolvedAudioUrl]);
+
+  useEffect(() => {
+    if (!isPlaying || resolvedAudioUrl || videoUrl || scenes.length < 2) return;
 
     const interval = window.setInterval(() => {
       setFallbackSceneIndex((current) => (current + 1) % scenes.length);
     }, 6500);
 
     return () => window.clearInterval(interval);
-  }, [audioUrl, isPlaying, scenes.length, videoUrl]);
+  }, [isPlaying, resolvedAudioUrl, scenes.length, videoUrl]);
 
   useEffect(() => {
     return () => {
@@ -216,18 +264,11 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
     };
   }, []);
 
-  const togglePlay = () => {
-    if (audioUrl && audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        void audioRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
+  const playWithDeviceVoice = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setPlaybackError("متصفحك لا يدعم القراءة الصوتية. استخدم تبويب القراءة أو متصفحًا حديثًا.");
       return;
     }
-
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
 
     if (isPlaying) {
       window.speechSynthesis.cancel();
@@ -236,19 +277,71 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
     }
 
     const utterance = new SpeechSynthesisUtterance(lesson.videoScript || lesson.lessonTextAr);
-    const arabicVoice = window.speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith("ar"));
+    const voices = window.speechSynthesis.getVoices();
+    const arabicVoice = voices.find((voice) => voice.lang.toLowerCase() === "ar-sa")
+      || voices.find((voice) => voice.lang.toLowerCase().startsWith("ar"));
     if (arabicVoice) utterance.voice = arabicVoice;
     utterance.lang = arabicVoice?.lang || "ar-SA";
-    utterance.rate = 0.95;
+    utterance.rate = 0.94;
+    utterance.pitch = 0.98;
     utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
+    utterance.onerror = () => {
+      setIsPlaying(false);
+      setPlaybackError("تعذر تشغيل الصوت المؤقت من جهازك. تقدر تتابع الشرح المكتوب الآن.");
+    };
     setFallbackSceneIndex(0);
+    setPlaybackError("أنت تستخدم صوت جهازك مؤقتًا؛ هذا ليس صوت شارح المعتمد.");
     setIsPlaying(true);
     window.speechSynthesis.speak(utterance);
   };
 
-  const currentSceneIndex = duration > 0 ? Math.min(Math.floor((currentTime / duration) * scenes.length), scenes.length - 1) : fallbackSceneIndex;
-  const currentScene = scenes[currentSceneIndex];
+  const togglePlay = async () => {
+    setPlaybackError("");
+    if (resolvedAudioUrl && audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        try {
+          await audioRef.current.play();
+          setIsPlaying(true);
+        } catch {
+          setPlaybackError("تعذر تشغيل الملف الصوتي. جرّب الضغط مرة ثانية.");
+        }
+      }
+      return;
+    }
+
+    if (isPreparingAudio) return;
+    setIsPreparingAudio(true);
+    try {
+      const response = await fetch(`/api/lessons/${lesson.id}/speech`, { method: "POST" });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        const message = payload !== null && typeof payload === "object" && "error" in payload
+          ? String((payload as { error: unknown }).error)
+          : "تعذر تجهيز صوت شارح الآن";
+        throw new Error(message);
+      }
+
+      const speech = payload as { audioUrl?: unknown; provider?: unknown };
+      if (typeof speech.audioUrl !== "string") throw new Error("لم يصل ملف صوتي صالح");
+      setResolvedAudioUrl(speech.audioUrl);
+      setAudioProvider(speech.provider === "elevenlabs" ? "elevenlabs" : "gemini");
+      setPendingAutoplay(true);
+    } catch (error) {
+      setPlaybackError(error instanceof Error ? error.message : "تعذر تجهيز صوت شارح الآن");
+    } finally {
+      setIsPreparingAudio(false);
+    }
+  };
+
+  const currentSceneIndex = scenes.length === 0
+    ? -1
+    : duration > 0
+      ? Math.min(Math.floor((currentTime / duration) * scenes.length), scenes.length - 1)
+      : fallbackSceneIndex;
+  const currentScene = currentSceneIndex >= 0 ? scenes[currentSceneIndex] : null;
 
   const sceneText = (value: unknown) => typeof value === "string" ? value : "";
   const firstSceneList = (scene: SceneConfig) => {
@@ -272,7 +365,7 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
     ];
   };
 
-  const renderScene = (scene: SceneConfig & { id: string }) => {
+  const renderScene = (scene: (SceneConfig & { id: string }) | null) => {
     if (!scene) return null;
 
     if (scene.type === "title" || scene.type === "summary" || scene.type === "quiz_intro") {
@@ -326,38 +419,65 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
               <video controls src={videoUrl} className="absolute inset-0 w-full h-full object-contain bg-black" />
             ) : (
               <div className="absolute inset-0 flex flex-col w-full h-full">
-                 {audioUrl && <audio ref={audioRef} src={audioUrl} />}
+                 {resolvedAudioUrl && <audio ref={audioRef} src={resolvedAudioUrl} preload="metadata" />}
                  
                  {/* Visual Canvas using framer-motion and sceneConfig */}
                  <div className="flex-1 flex items-center justify-center p-8 overflow-hidden relative">
                     <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-primary/20 rounded-full blur-[100px] -mr-32 -mt-32 pointer-events-none" />
                     <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-teal-500/10 rounded-full blur-[100px] -ml-32 -mb-32 pointer-events-none" />
-                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03] pointer-events-none" />
-                    
                     <AnimatePresence mode="wait">
-                       {renderScene(currentScene)}
+                       {currentScene ? renderScene(currentScene) : (
+                         <p className="px-8 text-center text-lg font-bold text-slate-300">
+                           الشرح الصوتي جاهز، لكن تعذر إنشاء مشاهد بصرية لهذا الدرس.
+                         </p>
+                       )}
                     </AnimatePresence>
                  </div>
                  
                  {/* Video Playback Controls Component */}
                  <div className="h-20 bg-slate-900/90 backdrop-blur-xl border-t border-slate-800 flex items-center px-8 gap-6 z-20">
-                    <button onClick={togglePlay} className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shrink-0 shadow-lg shadow-primary/20">
-                       {isPlaying ? <Pause className="w-6 h-6 fill-white" /> : <Play className="w-6 h-6 fill-white ml-1" />}
+                    <button
+                      onClick={() => void togglePlay()}
+                      disabled={isPreparingAudio}
+                      aria-label={isPreparingAudio ? "جاري تجهيز صوت شارح" : isPlaying ? "إيقاف الشرح الصوتي مؤقتًا" : "تشغيل الشرح الصوتي"}
+                      className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-white hover:bg-primary/90 hover:scale-105 active:scale-95 transition-all shrink-0 shadow-lg shadow-primary/20 disabled:cursor-wait disabled:opacity-70"
+                    >
+                       {isPreparingAudio
+                         ? <Loader2 className="w-6 h-6 animate-spin" />
+                         : isPlaying
+                           ? <Pause className="w-6 h-6 fill-white" />
+                           : <Play className="w-6 h-6 fill-white ml-1" />}
                     </button>
                     <div className="flex-1 flex flex-col gap-2">
-                       <h4 className="text-slate-300 text-sm font-bold truncate pr-2" dir="rtl">{lesson.titleAr}</h4>
+                       <div className="flex items-center justify-between gap-3 pr-2" dir="rtl">
+                         <h4 className="min-w-0 truncate text-sm font-bold text-slate-300">{lesson.titleAr}</h4>
+                         <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-black text-slate-200">
+                           {audioProvider === "gemini" ? "Gemini TTS · صوت شارح" : audioProvider === "elevenlabs" ? "صوت شارح" : "بصمة سعودية"}
+                         </span>
+                       </div>
                        <div className="h-2 bg-slate-800 rounded-full overflow-hidden relative cursor-pointer group">
                           <div className="absolute top-0 bottom-0 left-0 bg-primary group-hover:bg-primary/90 transition-all duration-100 ease-linear" style={{ width: `${duration ? (currentTime/duration)*100 : 0}%` }} />
                        </div>
                     </div>
                     <span className="text-slate-400 font-bold font-mono tracking-widest w-16 text-right shrink-0">
-                       {audioUrl ? `${Math.floor(currentTime / 60)}:${(Math.floor(currentTime % 60)).toString().padStart(2, '0')}` : "عربي"}
+                       {resolvedAudioUrl ? `${Math.floor(currentTime / 60)}:${(Math.floor(currentTime % 60)).toString().padStart(2, '0')}` : isPreparingAudio ? "..." : "سعودي"}
                     </span>
                  </div>
               </div>
             )}
           </div>
         </div>
+
+        {playbackError && (
+          <div role="alert" className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 sm:flex-row sm:items-center sm:justify-between">
+            <p>{playbackError}</p>
+            {!resolvedAudioUrl && !isPreparingAudio && (
+              <button type="button" onClick={playWithDeviceVoice} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-amber-900 transition hover:bg-amber-100">
+                <Volume2 className="h-4 w-4" /> صوت الجهاز مؤقتًا
+              </button>
+            )}
+          </div>
+        )}
         
         <FadeIn>
            <Button variant="default" size="lg" className="gap-2 shadow-sm bg-success hover:bg-success/90 w-full mb-8 text-lg h-14" onClick={() => setHasMarkedWatched(true)} disabled={hasMarkedWatched}>
@@ -376,6 +496,7 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
     { role: "ai", text: "يا هلا فيك مع شارح! أنا مبرمج إني أكون فازع لك، أي سؤال يخص هالدرس أنا موجوود!" }
   ]);
   const [loading, setLoading] = useState(false);
+  const [chatError, setChatError] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -391,6 +512,7 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
     setMsgs(prev => [...prev, { role: "user", text: newMsg }]);
     onMessage();
     setLoading(true);
+    setChatError("");
 
     try {
       const res = await fetch(`/api/lessons/${lessonId}/chat`, {
@@ -398,43 +520,64 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: newMsg })
       });
-      
+
+      if (!res.ok) {
+        const payload: unknown = await res.json().catch(() => null);
+        const message =
+          payload !== null && typeof payload === "object" && "error" in payload
+            ? String((payload as { error: unknown }).error)
+            : "تعذر إرسال السؤال إلى شارح";
+        throw new Error(message);
+      }
       if (!res.body) throw new Error("No readable stream");
-      
+
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
-      
+
       setMsgs(prev => [...prev, { role: "ai", text: "" }]);
-      
+
       let aiFullMsg = "";
+      let eventBuffer = "";
+      const processEvent = (event: string) => {
+        for (const line of event.split("\n")) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6);
+          if (payload === "[DONE]") continue;
+          const data = JSON.parse(payload) as { text?: unknown };
+          if (typeof data.text !== "string") continue;
+          aiFullMsg += data.text;
+          setMsgs(prev => {
+            const updated = [...prev];
+            updated[updated.length - 1] = { role: "ai", text: aiFullMsg };
+            return updated;
+          });
+        }
+      };
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
-        
-        for (const line of lines) {
-           if (line.startsWith("data: ") && line !== "data: [DONE]") {
-              try {
-                const data = JSON.parse(line.substring(6));
-                aiFullMsg += data.text;
-                // update last message
-                setMsgs(prev => {
-                   const updated = [...prev];
-                   updated[updated.length - 1] = { role: "ai", text: aiFullMsg };
-                   return updated;
-                });
-              } catch {
-                // Ignore incomplete SSE fragments; the next chunk can complete them.
-              }
-           }
+
+        eventBuffer += decoder.decode(value, { stream: true });
+        const events = eventBuffer.split("\n\n");
+        eventBuffer = events.pop() || "";
+        for (const event of events) {
+          if (event.trim()) processEvent(event);
         }
       }
+
+      eventBuffer += decoder.decode();
+      if (eventBuffer.trim()) processEvent(eventBuffer);
+      if (!aiFullMsg.trim()) throw new Error("لم يصل رد من شارح. حاول مرة ثانية.");
     } catch (e) {
-      console.error("Streaming failed", e);
+      setMsgs((previous) => {
+        const lastMessage = previous.at(-1);
+        return lastMessage?.role === "ai" && !lastMessage.text ? previous.slice(0, -1) : previous;
+      });
+      setChatError(e instanceof Error ? e.message : "تعذر إرسال السؤال إلى شارح");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -462,15 +605,17 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
       </div>
 
       <div className="p-4 bg-white border-t border-border shrink-0">
+        {chatError && <p role="alert" className="mb-3 text-sm font-bold text-red-700">{chatError}</p>}
         <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2">
           <Input 
+            aria-label="اكتب سؤالك لشارح"
             className="flex-1 bg-slate-50 focus-visible:ring-secondary/20 border-slate-200 h-12" 
             placeholder="اسألني عن أي جزئية لحست مخك..." 
             value={msg}
             onChange={(e) => setMsg(e.target.value)}
             disabled={loading}
           />
-          <Button type="submit" size="icon" disabled={loading} className="h-12 w-12 rounded-[8px] bg-secondary hover:bg-secondary/90 shrink-0 shadow-sm">
+          <Button type="submit" size="icon" aria-label="إرسال السؤال" disabled={loading || !msg.trim()} className="h-12 w-12 rounded-[8px] bg-secondary hover:bg-secondary/90 shrink-0 shadow-sm">
              <Send className="w-5 h-5 rtl:-scale-x-100" />
           </Button>
         </form>

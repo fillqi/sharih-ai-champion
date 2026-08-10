@@ -47,14 +47,32 @@ export default function SubjectsPage() {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    fetch("/api/chapters")
-      .then((response) => {
+    let cancelled = false;
+    let refreshTimer: number | undefined;
+
+    const loadChapters = async () => {
+      try {
+        const response = await fetch("/api/chapters", { cache: "no-store" });
         if (!response.ok) throw new Error("Unable to load chapters");
-        return response.json() as Promise<ChapterSummary[]>;
-      })
-      .then(setChapters)
-      .catch(() => setLoadError(true))
-      .finally(() => setIsLoading(false));
+        const data = await response.json() as ChapterSummary[];
+        if (cancelled) return;
+        setChapters(data);
+        setLoadError(false);
+        if (data.some((chapter) => PROCESSING_STATUSES.includes(chapter.processingStatus))) {
+          refreshTimer = window.setTimeout(loadChapters, 4000);
+        }
+      } catch {
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadChapters();
+    return () => {
+      cancelled = true;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+    };
   }, []);
 
   const filteredSubjects = useMemo(() => chapters.filter((chapter) => {
@@ -71,8 +89,8 @@ export default function SubjectsPage() {
     <div className="flex flex-col gap-8">
       <FadeIn className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">ملفات هذه الجلسة</h1>
-          <p className="text-slate-500">هذه القائمة تأتي من الملفات المرفوعة فعليًا، وتُمسح عند إعادة تشغيل الخادم في النسخة الحالية.</p>
+          <h1 className="text-3xl font-bold text-slate-900 mb-2">ملفاتك الدراسية</h1>
+          <p className="text-slate-500">هذه القائمة تأتي من الملفات المرفوعة فعليًا وتبقى محفوظة محليًا بعد إعادة تشغيل الخادم.</p>
         </div>
 
         <Link href="/dashboard/upload">

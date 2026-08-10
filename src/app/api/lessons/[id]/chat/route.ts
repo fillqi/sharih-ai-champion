@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { lessonsStore, chatHistoryStore } from "@/lib/store";
+import { lessonsStore, chatHistoryStore, persistStore } from "@/lib/store";
 import { tutorChatAgent } from "@/lib/agents/tutor-chat";
 import { ChatMessage } from "@/lib/types";
 
@@ -23,14 +23,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const updatedHistory = [...history, newMessage];
     
     chatHistoryStore.set(id, updatedHistory);
+    await persistStore();
 
     const stream = await tutorChatAgent(lesson, history, message);
 
     return new Response(stream, {
       headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "private, no-cache, no-transform",
         "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
       },
     });
   } catch (error: unknown) {

@@ -19,5 +19,8 @@ export async function GET() {
     createdAt: c.createdAt
   }));
 
-  return NextResponse.json(summaries, { status: 200 });
+  return NextResponse.json(summaries, {
+    status: 200,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
