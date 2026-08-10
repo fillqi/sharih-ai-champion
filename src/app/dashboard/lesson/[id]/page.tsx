@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3 } from "lucide-react";
+import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -382,7 +382,7 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
      if (scrollRef.current) {
         scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
      }
-  }, [msgs]);
+  }, [msgs, loading]);
 
   const send = async () => {
     if (!msg.trim() || loading) return;
@@ -403,9 +403,7 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
       
       const reader = res.body.getReader();
       const decoder = new TextDecoder("utf-8");
-      
-      setMsgs(prev => [...prev, { role: "ai", text: "" }]);
-      
+
       let aiFullMsg = "";
       while (true) {
         const { done, value } = await reader.read();
@@ -418,9 +416,16 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
            if (line.startsWith("data: ") && line !== "data: [DONE]") {
               try {
                 const data = JSON.parse(line.substring(6));
-                aiFullMsg += data.text;
-                // update last message
+                const streamedText = typeof data.text === "string" ? data.text : "";
+                if (!streamedText) continue;
+
+                const isFirstReplyChunk = aiFullMsg.length === 0;
+                aiFullMsg += streamedText;
                 setMsgs(prev => {
+                   if (isFirstReplyChunk) {
+                     return [...prev, { role: "ai", text: aiFullMsg }];
+                   }
+
                    const updated = [...prev];
                    updated[updated.length - 1] = { role: "ai", text: aiFullMsg };
                    return updated;
@@ -436,6 +441,8 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
     }
     setLoading(false);
   };
+
+  const isWaitingForReply = loading && msgs[msgs.length - 1]?.role === "user";
 
   return (
     <div className="flex flex-col h-full bg-[#FAFBFA]/50">
@@ -459,6 +466,26 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
             </div>
           </div>
         ))}
+
+        {isWaitingForReply && (
+          <div className="flex max-w-[80%] self-end" role="status" aria-live="polite" aria-label="شارح يفكر في الرد">
+            <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm border border-primary/15 bg-white px-4 py-3 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-primary/5 ring-offset-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Sparkles className="h-4 w-4 animate-pulse" aria-hidden="true" />
+              </span>
+              <span>شارح يفكر</span>
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-pulse"
+                    style={{ animationDelay: `${dot * 140}ms` }}
+                  />
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="p-4 bg-white border-t border-border shrink-0">

@@ -6,6 +6,7 @@ import type {
   QuizConfidence,
   QuizDifficulty,
 } from "@/lib/types";
+import { isLessonPassingScore } from "./quiz-policy.ts";
 
 export interface AdaptiveQuizQuestion extends PublicQuizQuestion {
   correctAnswer: string;
@@ -334,7 +335,7 @@ export function evaluateAdaptiveQuiz(
 
   return {
     score,
-    passed: completed && score >= 80,
+    passed: completed && isLessonPassingScore(score),
     completed,
     answeredCount,
     totalQuestions: questions.length,

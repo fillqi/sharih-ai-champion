@@ -7,6 +7,7 @@ import type {
   StudySourceSegment,
 } from "../types";
 import { logger } from "../utils/logger";
+import { getPublicGeminiError } from "../utils/gemini";
 import { contentGeneratorAgent } from "./content-generator";
 import { mediaProducerAgent } from "./media-producer";
 import { readerSplitterAgent, type SplitResult } from "./reader-splitter";
@@ -163,6 +164,7 @@ export async function processChapter(chapterId: string) {
 
     let completedLessons = 0;
     const failedLessonTitles: string[] = [];
+    let firstLessonFailure: unknown = null;
 
     for (const { lesson, lessonTextSlice } of lessonWork) {
       try {
@@ -170,13 +172,14 @@ export async function processChapter(chapterId: string) {
         completedLessons += 1;
         if (completedLessons === 1) chapter.processingStatus = "partial_ready";
       } catch (error) {
+        firstLessonFailure ??= error;
         failedLessonTitles.push(lesson.titleAr);
         logger.error("Orchestrator", `Lesson ${lesson.id} failed`, error);
       }
     }
 
     if (completedLessons === 0) {
-      throw new Error("تعذّر إنشاء أي درس من المصدر المرفوع");
+      throw firstLessonFailure ?? new Error("تعذّر إنشاء أي درس من المصدر المرفوع");
     }
 
     if (failedLessonTitles.length > 0) {
@@ -191,7 +194,7 @@ export async function processChapter(chapterId: string) {
     );
   } catch (error) {
     chapter.processingStatus = "failed";
-    chapter.processingError = error instanceof Error ? error.message : "خطأ غير معروف";
+    chapter.processingError = getPublicGeminiError(error).message;
     logger.error("Orchestrator", `Chapter ${chapterId} processing failed`, error);
   }
 }

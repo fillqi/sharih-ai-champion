@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chaptersStore, lessonsStore } from "@/lib/store";
+import { chaptersStore, lessonsStore, quizAttemptsStore } from "@/lib/store";
+import { getLessonQuizProgress } from "@/lib/quiz-policy";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -9,9 +10,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Chapter not found" }, { status: 404 });
   }
 
+  const visitorId = req.nextUrl.searchParams.get("visitorId")?.trim();
+  const lessonIds = new Set(chapter.lessonIds);
+  const attemptsByLesson = new Map<string, Array<{ completed: boolean; score: number }>>();
+
+  if (visitorId) {
+    for (const attempt of quizAttemptsStore.values()) {
+      if (attempt.visitorId !== visitorId || !lessonIds.has(attempt.lessonId)) continue;
+      const attempts = attemptsByLesson.get(attempt.lessonId) ?? [];
+      attempts.push({ completed: attempt.completed, score: attempt.score });
+      attemptsByLesson.set(attempt.lessonId, attempts);
+    }
+  }
+
   const lessons = chapter.lessonIds.map(id => {
     const lesson = lessonsStore.get(id);
     if (!lesson) return null;
+    const quizProgress = getLessonQuizProgress(attemptsByLesson.get(lesson.id) ?? []);
     return {
       id: lesson.id,
       lessonNumber: lesson.lessonNumber,
@@ -24,7 +39,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       processingStatus: lesson.processingStatus,
       durationSeconds: lesson.durationSeconds,
       hasVideo: !!lesson.videoUrl,
-      hasAudio: !!lesson.audioUrl
+      hasAudio: !!lesson.audioUrl,
+      quizStatus: quizProgress.status,
+      quizScore: quizProgress.score,
     };
   }).filter(Boolean);
 
@@ -44,5 +61,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       createdAt: chapter.createdAt
     },
     lessons
-  }, { status: 200 });
+  }, {
+    status: 200,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

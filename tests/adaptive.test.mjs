@@ -5,6 +5,11 @@ import {
   normalizeQuizQuestions,
   toPublicQuestion,
 } from "../src/lib/adaptive.ts";
+import {
+  getLessonQuizProgress,
+  isLessonPassingScore,
+  LESSON_PASSING_SCORE,
+} from "../src/lib/quiz-policy.ts";
 
 const rawQuestions = [
   {
@@ -89,4 +94,54 @@ test("confidence changes mastery evidence even when the selected answer is corre
 
   assert.ok(confident.mastery[0].score > guessed.mastery[0].score);
   assert.equal(confident.score, guessed.score);
+});
+
+test("lesson completion uses a 60 percent passing threshold", () => {
+  assert.equal(LESSON_PASSING_SCORE, 60);
+  assert.equal(isLessonPassingScore(59), false);
+  assert.equal(isLessonPassingScore(60), true);
+
+  const questions = normalizeQuizQuestions("lesson-1", rawQuestions);
+  const passingAttempt = evaluateAdaptiveQuiz(
+    questions,
+    questions.map((question, index) => ({
+      questionId: question.id,
+      selectedAnswer: index < 2 ? question.correctAnswer : question.options.find((option) => option !== question.correctAnswer),
+      confidence: "confident",
+      answeredAt: index + 1,
+    })),
+  );
+  const failingAttempt = evaluateAdaptiveQuiz(
+    questions,
+    questions.map((question, index) => ({
+      questionId: question.id,
+      selectedAnswer: index === 0 ? question.correctAnswer : question.options.find((option) => option !== question.correctAnswer),
+      confidence: "confident",
+      answeredAt: index + 1,
+    })),
+  );
+
+  assert.equal(passingAttempt.score, 67);
+  assert.equal(passingAttempt.passed, true);
+  assert.equal(failingAttempt.score, 33);
+  assert.equal(failingAttempt.passed, false);
+});
+
+test("learning-path progress keeps a lesson complete after any passing attempt", () => {
+  assert.deepEqual(getLessonQuizProgress([]), { status: "not_started", score: null });
+  assert.deepEqual(
+    getLessonQuizProgress([
+      { completed: false, score: 100 },
+      { completed: true, score: 40 },
+    ]),
+    { status: "needs_review", score: 40 },
+  );
+  assert.deepEqual(
+    getLessonQuizProgress([
+      { completed: true, score: 40 },
+      { completed: true, score: 80 },
+      { completed: true, score: 20 },
+    ]),
+    { status: "completed", score: 80 },
+  );
 });
