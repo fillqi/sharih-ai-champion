@@ -7,8 +7,11 @@ import {
   type Part,
 } from "@google/genai";
 import { logger } from "./logger";
+import { isRetryableGeminiError } from "./gemini-error";
 
-const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
+export { getPublicGeminiError } from "./gemini-error";
+
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_RETRIES = 3;
 const INLINE_FILE_LIMIT_BYTES = 15 * 1024 * 1024;
 const FILE_PROCESSING_POLL_MILLISECONDS = 2_000;
@@ -43,26 +46,6 @@ export function getGeminiClient(): GoogleGenAI {
 
 export function getGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-}
-
-function getErrorStatus(error: unknown): number | undefined {
-  if (typeof error !== "object" || error === null || !("status" in error)) {
-    return undefined;
-  }
-
-  const status = (error as { status?: unknown }).status;
-  return typeof status === "number" ? status : undefined;
-}
-
-function isDailyQuotaExhausted(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return /generate_content_free_tier_requests|GenerateRequestsPerDay|requests.?per.?day/i.test(message);
-}
-
-function isRetryableGeminiError(error: unknown): boolean {
-  if (isDailyQuotaExhausted(error)) return false;
-  const status = getErrorStatus(error);
-  return status === 408 || status === 409 || status === 429 || (status !== undefined && status >= 500);
 }
 
 const sleep = (milliseconds: number) =>

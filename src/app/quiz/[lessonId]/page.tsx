@@ -42,6 +42,7 @@ interface AnswerFeedback {
 
 interface QuizResponse {
   attemptId: string;
+  chapterId: string | null;
   score: number;
   passed: boolean;
   completed: boolean;
@@ -258,9 +259,13 @@ export default function QuizPage() {
             </div>
 
             <h1 className="text-3xl font-bold text-slate-900 mb-2">
-              {passed ? "كفو والله! عديت الدرس وبيضت الوجه 🚀" : "أفا! يبيلك مراجعة بسيطة ونضبطها"}
+              {passed ? "كفو! أكملت الدرس بنجاح" : "تحتاج تراجع الدرس مرة ثانية"}
             </h1>
-            <p className="text-slate-500 mb-8">هاذي زبدة نتيجتك في الدرس</p>
+            <p className="text-slate-500 mb-8">
+              {passed
+                ? "درجتك 60% أو أعلى، وسجلنا الدرس كمكتمل."
+                : "درجة النجاح 60%. راجع الشرح ثم جرّب الاختبار من جديد."}
+            </p>
 
             <div className="text-6xl font-black text-slate-900 mb-2" dir="ltr">
               {percent}%
@@ -303,10 +308,19 @@ export default function QuizPage() {
 
             <Button
               size="lg"
-              className="w-full h-14 shadow-sm"
-              onClick={() => router.push(`/dashboard/lesson/${lessonId}`)}
+              className={cn(
+                "w-full h-14 shadow-sm",
+                passed ? "bg-success hover:bg-success/90" : "bg-warning text-white hover:bg-warning/90",
+              )}
+              onClick={() =>
+                router.push(
+                  passed && resultsData?.chapterId
+                    ? `/dashboard/learning-path/${resultsData.chapterId}`
+                    : `/dashboard/lesson/${lessonId}`,
+                )
+              }
             >
-              ارجع للدرس
+              {passed ? "ارجع لقائمة الدروس" : "راجع الدرس وحاول مرة ثانية"}
             </Button>
           </Card>
         </FadeIn>

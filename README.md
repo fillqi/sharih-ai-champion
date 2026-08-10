@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml/badge.svg)](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
-![Gemini](https://img.shields.io/badge/Gemini-3.5_Flash-8E75B2?logo=googlegemini&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-3.5_Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 
 [عرض المشروع PDF](./output/presentation/شارح_AI_Champion_2026.pdf) · [عرض PowerPoint](./output/presentation/شارح_AI_Champion_2026.pptx) · [التشغيل المحلي](#التشغيل-المحلي)
@@ -87,7 +87,7 @@ npm run dev
 
 ```dotenv
 GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-3.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_TTS_MODEL=gemini-3.1-flash-tts-preview
 GEMINI_TTS_VOICE=Sadaltager
 ```
@@ -99,7 +99,7 @@ GEMINI_TTS_VOICE=Sadaltager
 | المتغير | الحالة | الاستخدام |
 |---|---|---|
 | `GEMINI_API_KEY` | مطلوب | التحليل والتقسيم والتوليد والمحادثة والشرح العلاجي |
-| `GEMINI_MODEL` | اختياري | الافتراضي `gemini-3.5-flash` |
+| `GEMINI_MODEL` | اختياري | الافتراضي `gemini-3.5-flash-lite` |
 | `GEMINI_TTS_MODEL` | اختياري | نموذج صوت شارح؛ الافتراضي `gemini-3.1-flash-tts-preview` |
 | `GEMINI_TTS_VOICE` | اختياري | بصمة الصوت؛ الافتراضي `Sadaltager` بنبرة تعليمية واسعة المعرفة |
 | `SHARIH_VOICE_PROFILE` | اختياري | تعليمات النبرة واللكنة والسرعة؛ توجد بصمة سعودية افتراضية داخل الخادم |

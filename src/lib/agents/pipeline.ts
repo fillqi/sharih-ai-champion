@@ -7,6 +7,7 @@ import type {
   StudySourceSegment,
 } from "../types";
 import { logger } from "../utils/logger";
+import { getPublicGeminiError } from "../utils/gemini";
 import { contentGeneratorAgent } from "./content-generator";
 import { mediaProducerAgent } from "./media-producer";
 import { readerSplitterAgent, type SplitResult } from "./reader-splitter";
@@ -18,14 +19,6 @@ function maxLessonsPerUpload() {
   const configured = Number.parseInt(process.env.SHARIH_MAX_LESSONS?.trim() || "", 10);
   if (!Number.isFinite(configured) || configured < 1) return DEFAULT_MAX_LESSONS_PER_UPLOAD;
   return Math.min(configured, HARD_MAX_LESSONS_PER_UPLOAD);
-}
-
-function humanizeProcessingError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/generate_content_free_tier_requests|GenerateRequestsPerDay|requests.?per.?day/i.test(message)) {
-    return "وصل مفتاح Gemini إلى حد الطلبات اليومي. الدروس التي اكتملت محفوظة؛ فعّل فوترة Gemini API أو جرّب بعد تجدد الحصة.";
-  }
-  return message;
 }
 
 function normalizeText(value: string) {
@@ -182,6 +175,7 @@ export async function processChapter(chapterId: string) {
 
     let completedLessons = 0;
     const failedLessonTitles: string[] = [];
+    let firstLessonFailure: unknown = null;
 
     for (const { lesson, lessonTextSlice } of lessonWork) {
       try {
@@ -190,13 +184,14 @@ export async function processChapter(chapterId: string) {
         if (completedLessons === 1) chapter.processingStatus = "partial_ready";
         await persistStore();
       } catch (error) {
+        firstLessonFailure ??= error;
         failedLessonTitles.push(lesson.titleAr);
         logger.error("Orchestrator", `Lesson ${lesson.id} failed`, error);
       }
     }
 
     if (completedLessons === 0) {
-      throw new Error("تعذّر إنشاء أي درس من المصدر المرفوع");
+      throw firstLessonFailure ?? new Error("تعذّر إنشاء أي درس من المصدر المرفوع");
     }
 
     if (failedLessonTitles.length > 0) {
@@ -212,7 +207,7 @@ export async function processChapter(chapterId: string) {
     );
   } catch (error) {
     chapter.processingStatus = "failed";
-    chapter.processingError = humanizeProcessingError(error);
+    chapter.processingError = getPublicGeminiError(error).message;
     await persistStore();
     logger.error("Orchestrator", `Chapter ${chapterId} processing failed`, error);
   }
