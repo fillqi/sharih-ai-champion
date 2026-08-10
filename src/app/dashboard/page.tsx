@@ -34,14 +34,32 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    fetch("/api/chapters")
-      .then((response) => {
+    let cancelled = false;
+    let refreshTimer: number | undefined;
+
+    const loadChapters = async () => {
+      try {
+        const response = await fetch("/api/chapters", { cache: "no-store" });
         if (!response.ok) throw new Error("Unable to load chapters");
-        return response.json() as Promise<ChapterSummary[]>;
-      })
-      .then(setChapters)
-      .catch(() => setLoadError(true))
-      .finally(() => setIsLoading(false));
+        const data = await response.json() as ChapterSummary[];
+        if (cancelled) return;
+        setChapters(data);
+        setLoadError(false);
+        if (data.some((chapter) => ACTIVE_STATUSES.includes(chapter.processingStatus))) {
+          refreshTimer = window.setTimeout(loadChapters, 4000);
+        }
+      } catch {
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    void loadChapters();
+    return () => {
+      cancelled = true;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+    };
   }, []);
 
   const stats = useMemo(() => [
@@ -59,7 +77,7 @@ export default function DashboardPage() {
         </div>
         <div className="flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full font-medium shadow-sm border border-blue-100">
           <Database className="w-5 h-5" />
-          <span>الأرقام من بيانات الجلسة الحالية فقط</span>
+          <span>الأرقام من بياناتك المحلية الفعلية</span>
         </div>
       </FadeIn>
 
@@ -80,7 +98,7 @@ export default function DashboardPage() {
       </StaggerContainer>
 
       <FadeIn delay={0.2}>
-        <h2 className="text-xl font-bold text-slate-900 mb-2">ملفات الجلسة الحالية</h2>
+        <h2 className="text-xl font-bold text-slate-900 mb-2">ملفاتك المحفوظة محليًا</h2>
         <p className="text-sm text-slate-500 mb-6">لا تُعرض هنا مواد أو نسب إنجاز تجريبية.</p>
 
         {loadError ? (
@@ -111,7 +129,7 @@ export default function DashboardPage() {
             })}
 
             {!isLoading && chapters.length === 0 && (
-              <div className="col-span-full py-8 text-center text-slate-400 text-sm">لا توجد ملفات في هذه الجلسة حتى الآن.</div>
+              <div className="col-span-full py-8 text-center text-slate-400 text-sm">لا توجد ملفات محفوظة حتى الآن.</div>
             )}
 
             <Link href="/dashboard/upload">

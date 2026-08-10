@@ -54,7 +54,13 @@ function getErrorStatus(error: unknown): number | undefined {
   return typeof status === "number" ? status : undefined;
 }
 
+function isDailyQuotaExhausted(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /generate_content_free_tier_requests|GenerateRequestsPerDay|requests.?per.?day/i.test(message);
+}
+
 function isRetryableGeminiError(error: unknown): boolean {
+  if (isDailyQuotaExhausted(error)) return false;
   const status = getErrorStatus(error);
   return status === 408 || status === 409 || status === 429 || (status !== undefined && status >= 500);
 }

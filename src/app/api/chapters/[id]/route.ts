@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chaptersStore, lessonsStore } from "@/lib/store";
+import { chaptersStore, lessonsStore, quizAttemptsStore } from "@/lib/store";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const chapter = chaptersStore.get(id);
+  const visitorId = req.nextUrl.searchParams.get("visitorId")?.trim();
   
   if (!chapter) {
     return NextResponse.json({ error: "Chapter not found" }, { status: 404 });
@@ -24,7 +25,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       processingStatus: lesson.processingStatus,
       durationSeconds: lesson.durationSeconds,
       hasVideo: !!lesson.videoUrl,
-      hasAudio: !!lesson.audioUrl
+      hasAudio: !!lesson.audioUrl,
+      completed: visitorId
+        ? [...quizAttemptsStore.values()].some(
+            (attempt) =>
+              attempt.visitorId === visitorId &&
+              attempt.lessonId === lesson.id &&
+              attempt.completed,
+          )
+        : false,
     };
   }).filter(Boolean);
 
@@ -44,5 +53,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       createdAt: chapter.createdAt
     },
     lessons
-  }, { status: 200 });
+  }, {
+    status: 200,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

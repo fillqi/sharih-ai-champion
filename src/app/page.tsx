@@ -211,9 +211,9 @@ export default function LandingPage() {
             <span className="text-2xl font-bold text-white">شارح</span>
           </div>
           <div className="flex gap-8 text-sm font-medium">
-            <Link href="#" className="hover:text-white transition-colors">عنّا</Link>
-            <Link href="#" className="hover:text-white transition-colors">الشروط</Link>
-            <Link href="#" className="hover:text-white transition-colors">سياسة الخصوصية</Link>
+            <Link href="#features" className="hover:text-white transition-colors">عن شارح</Link>
+            <Link href="#technology" className="hover:text-white transition-colors">التقنية</Link>
+            <Link href="https://github.com/fillqi/sharih-ai-champion" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub</Link>
           </div>
           <div className="text-sm">
             © {new Date().getFullYear()} شارح. كل الحقوق محفوظة لنا.

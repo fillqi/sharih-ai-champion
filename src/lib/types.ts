@@ -54,6 +54,7 @@ export interface Lesson {
   videoScript: string;
   videoUrl: string | null;
   audioUrl: string | null;
+  audioProvider?: "gemini" | "elevenlabs" | null;
   sceneConfig: SceneConfig[];
   sourceEvidence: LessonSourceEvidence[];
   processingStatus: "pending" | "generating_content" | "rendering_media" | "complete" | "failed";

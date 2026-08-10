@@ -146,6 +146,9 @@ export default function QuizPage() {
 
   const question = questions[currentIdx];
   const progress = (userAnswers.length / questions.length) * 100;
+  const displayedQuestionNumber = answeredState === "idle"
+    ? Math.min(userAnswers.length + 1, questions.length)
+    : Math.max(1, userAnswers.length);
 
   const handleSelect = (text: string) => {
     if (answeredState !== "idle" || isSubmitting) return;
@@ -323,7 +326,7 @@ export default function QuizPage() {
             اطلع من الاختبار الحين
           </Link>
           <div dir="ltr">
-            سؤال {Math.min(userAnswers.length + 1, questions.length)} من {questions.length}
+            سؤال {displayedQuestionNumber} من {questions.length}
           </div>
         </div>
         <Progress value={progress} className="h-1.5 rounded-none absolute bottom-0 left-0 right-0 bg-slate-100" />

@@ -231,14 +231,61 @@ function selectNextTarget(
     };
   }
 
-  const weakestConcept = mastery[0];
-  const desiredDifficulty = targetDifficulty(weakestConcept.score);
-  const weakConceptNames = new Set(mastery.filter((item) => item.score < 70).map((item) => item.concept));
+  const weakMastery = mastery.filter((item) => item.score < 70);
+  if (weakMastery.length > 0) {
+    const weakestConcept = weakMastery[0];
+    const desiredDifficulty = targetDifficulty(weakestConcept.score);
+    const weakConceptNames = new Set(weakMastery.map((item) => item.concept));
+    const rankedCandidates = unanswered
+      .map((question, originalIndex) => {
+        const conceptPenalty =
+          question.concept === weakestConcept.concept
+            ? 0
+            : weakConceptNames.has(question.concept)
+              ? 1
+              : 3;
+        const difficultyPenalty = Math.abs(
+          DIFFICULTY_RANK[question.difficulty] - DIFFICULTY_RANK[desiredDifficulty],
+        );
 
-  const rankedCandidates = unanswered
+        return {
+          question,
+          originalIndex,
+          rank: conceptPenalty * 10 + difficultyPenalty,
+        };
+      })
+      .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex);
+
+    const nextQuestion = rankedCandidates[0].question;
+    return {
+      concept: nextQuestion.concept,
+      difficulty: nextQuestion.difficulty,
+      nextQuestionId: nextQuestion.id,
+      reason:
+        nextQuestion.concept === weakestConcept.concept
+          ? "reinforce_weak_concept"
+          : "build_foundation",
+    };
+  }
+
+  const assessedConcepts = new Set(mastery.map((item) => item.concept));
+  const unassessedQuestion = unanswered
+    .filter((question) => !assessedConcepts.has(question.concept))
+    .sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty])[0];
+
+  if (unassessedQuestion) {
+    return {
+      concept: unassessedQuestion.concept,
+      difficulty: unassessedQuestion.difficulty,
+      nextQuestionId: unassessedQuestion.id,
+      reason: "build_foundation",
+    };
+  }
+
+  const averageMastery = mastery.reduce((sum, item) => sum + item.score, 0) / mastery.length;
+  const desiredDifficulty = targetDifficulty(averageMastery);
+  const nextQuestion = unanswered
     .map((question, originalIndex) => {
-      const conceptPenalty =
-        question.concept === weakestConcept.concept ? 0 : weakConceptNames.has(question.concept) ? 1 : 3;
       const difficultyPenalty = Math.abs(
         DIFFICULTY_RANK[question.difficulty] - DIFFICULTY_RANK[desiredDifficulty],
       );
@@ -246,24 +293,16 @@ function selectNextTarget(
       return {
         question,
         originalIndex,
-        rank: conceptPenalty * 10 + difficultyPenalty,
+        rank: difficultyPenalty,
       };
     })
-    .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex);
-
-  const nextQuestion = rankedCandidates[0].question;
-  const reinforcesWeakConcept = nextQuestion.concept === weakestConcept.concept;
-  const averageMastery = mastery.reduce((sum, item) => sum + item.score, 0) / mastery.length;
+    .sort((a, b) => a.rank - b.rank || a.originalIndex - b.originalIndex)[0].question;
 
   return {
     concept: nextQuestion.concept,
     difficulty: nextQuestion.difficulty,
     nextQuestionId: nextQuestion.id,
-    reason: reinforcesWeakConcept
-      ? "reinforce_weak_concept"
-      : averageMastery >= 80
-        ? "increase_challenge"
-        : "build_foundation",
+    reason: averageMastery >= 80 ? "increase_challenge" : "build_foundation",
   };
 }
 
