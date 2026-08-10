@@ -81,4 +81,45 @@
     @apply font-sans text-right;
     direction: rtl;
   }
+
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not([data-slot="button"]),
+  [role="button"]:not([aria-disabled="true"]):not([data-slot="button"]) {
+    transition-property: color, background-color, border-color, box-shadow, filter, transform;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+
+  button:not(:disabled):not([data-slot="button"]):hover,
+  [role="button"]:not([aria-disabled="true"]):not([data-slot="button"]):hover {
+    filter: brightness(0.98);
+    transform: translateY(-2px);
+  }
+
+  button:not(:disabled):not([data-slot="button"]):active,
+  [role="button"]:not([aria-disabled="true"]):not([data-slot="button"]):active {
+    filter: brightness(0.95);
+    transform: translateY(1px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    transition-duration: 0.01ms;
+  }
+
+  button:not(:disabled):hover,
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):hover,
+  [role="button"]:not([aria-disabled="true"]):active {
+    transform: none;
+  }
 }
