@@ -3,10 +3,11 @@
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, PlayCircle, Lock, Award, FileText, Sparkles, BrainCircuit, MessageSquare } from "lucide-react";
+import { AlertTriangle, CheckCircle2, PlayCircle, Lock, Award, FileText, Sparkles, BrainCircuit, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Chapter, Lesson } from "@/lib/types";
+import type { LessonQuizStatus } from "@/lib/quiz-policy";
 
 import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -36,6 +37,8 @@ interface LearningPathResponse {
       processingStatus: Lesson["processingStatus"];
       hasVideo: boolean;
       hasAudio: boolean;
+      quizStatus: LessonQuizStatus;
+      quizScore: number | null;
     }
   >;
 }
@@ -47,7 +50,9 @@ export default function LearningPathPage() {
 
   useEffect(() => {
     if (id) {
-       fetch(`/api/chapters/${id}`)
+       const visitorId = window.localStorage.getItem("sharih-visitor-id");
+       const query = visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : "";
+       fetch(`/api/chapters/${id}${query}`, { cache: "no-store" })
         .then(res => res.json())
         .then((data: LearningPathResponse) => setChapterData(data))
         .catch(err => console.error(err));
@@ -124,7 +129,8 @@ export default function LearningPathPage() {
           <div className="absolute right-[23px] top-4 bottom-8 w-0.5 bg-border -z-10" />
 
           {lessons.map((lesson) => {
-            const isCompleted = false; // Update this with attempt state if applicable
+            const isCompleted = lesson.quizStatus === "completed";
+            const needsReview = lesson.quizStatus === "needs_review";
             const isAvailable = lesson.processingStatus === "complete";
             const isLocked = !isAvailable;
 
@@ -134,11 +140,13 @@ export default function LearningPathPage() {
                 <div className="shrink-0 mt-2 z-10">
                   <div className={cn(
                     "w-12 h-12 rounded-full flex items-center justify-center border-[3px] border-white shadow-sm transition-colors",
-                    isCompleted ? "bg-success text-white" : 
+                    isCompleted ? "bg-success text-white" :
+                    needsReview ? "bg-warning text-white" :
                     isAvailable ? "bg-primary text-white" : 
                     "bg-slate-100 text-slate-400"
                   )}>
-                    {isCompleted ? <CheckCircle2 className="w-6 h-6" /> : 
+                    {isCompleted ? <CheckCircle2 className="w-6 h-6" /> :
+                     needsReview ? <AlertTriangle className="w-5 h-5" /> :
                      isAvailable ? <PlayCircle className="w-6 h-6" /> : 
                      <Lock className="w-5 h-5" />}
                   </div>
@@ -147,13 +155,18 @@ export default function LearningPathPage() {
                 {/* Card */}
                 <Card className={cn(
                   "flex-1 p-6 relative overflow-hidden transition-all duration-300",
+                  isCompleted ? "border-success/30 shadow-sm bg-success/5" :
+                  needsReview ? "border-warning/40 shadow-sm bg-warning/5" :
                   isAvailable ? "border-primary shadow-md scale-[1.02] bg-white" : 
                   isLocked ? "border-transparent bg-[#F8FAFB] opacity-70" : 
                   "border-border shadow-sm bg-white"
                 )}>
                   {/* Visual Left border for available */}
-                  {isAvailable && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-primary" />
+                  {(isAvailable || isCompleted || needsReview) && (
+                    <div className={cn(
+                      "absolute left-0 top-0 bottom-0 w-1.5",
+                      isCompleted ? "bg-success" : needsReview ? "bg-warning" : "bg-primary",
+                    )} />
                   )}
 
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -162,12 +175,27 @@ export default function LearningPathPage() {
                       <h3 className={cn("text-xl font-bold mb-2", isLocked ? "text-slate-600" : "text-slate-900")}>
                         {lesson.titleAr}
                       </h3>
+                      {isCompleted ? (
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          مكتمل • الدرجة {lesson.quizScore}%
+                        </p>
+                      ) : needsReview ? (
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-3 py-1 text-xs font-bold text-warning">
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          يحتاج مراجعة • الدرجة {lesson.quizScore}%
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="mt-4 md:mt-0 flex shrink-0">
                       {isCompleted ? (
                         <Link href={`/dashboard/lesson/${lesson.id}`}>
-                          <Button variant="outline" className="text-slate-600">راجع اللي أخذته</Button>
+                          <Button variant="outline" className="border-success/30 text-success hover:bg-success/10">راجع الدرس</Button>
+                        </Link>
+                      ) : needsReview ? (
+                        <Link href={`/dashboard/lesson/${lesson.id}`}>
+                          <Button className="bg-warning text-white hover:bg-warning/90">أعد دراسة الدرس</Button>
                         </Link>
                       ) : isAvailable ? (
                         <Link href={`/dashboard/lesson/${lesson.id}`}>

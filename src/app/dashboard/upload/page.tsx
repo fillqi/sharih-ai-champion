@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UploadCloud, FileText, FileAudio, CheckCircle2, Loader2, Lightbulb } from "lucide-react";
+import { UploadCloud, FileText, FileAudio, CheckCircle2, Loader2, Lightbulb, CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const steps = [
@@ -77,12 +77,12 @@ export default function UploadPage() {
   };
 
   const startProcessing = async () => {
-    console.log("Start processing clicked", { file: file?.name, chapterName, subjectName });
     if (!file || !chapterName || !subjectName) {
       alert("يرجى تعبئة كافة الحقول أولاً!");
       return;
     }
-    
+
+    setErrorMessage("");
     setStatus("processing");
     setProgress(5);
     
@@ -92,15 +92,18 @@ export default function UploadPage() {
       formData.append("chapterTitle", chapterName);
       formData.append("subjectName", subjectName);
       
-      console.log("Sending POST to /api/upload...");
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
       });
-      
+
       if (!res.ok) {
-        const payload = await res.json().catch(() => null);
-        throw new Error(payload?.error || "تعذّر رفع الملف");
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMessage(
+          payload?.error || "تعذّر رفع الملف. تحقق من إعدادات Gemini ثم حاول مرة أخرى.",
+        );
+        setStatus("idle");
+        return;
       }
       
       const { chapterId } = await res.json();
@@ -131,9 +134,10 @@ export default function UploadPage() {
         }
       }, 3000);
       
-    } catch(err: unknown) {
-      console.error(err);
-      setErrorMessage(err instanceof Error ? err.message : "تعذّر رفع الملف");
+    } catch {
+      setErrorMessage(
+        "تعذّر الاتصال بالخادم المحلي. تأكد أن localhost:3000 يعمل ثم حاول مرة أخرى.",
+      );
       setStatus("idle");
     }
   };
@@ -274,9 +278,19 @@ export default function UploadPage() {
             </div>
 
             {errorMessage && (
-              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-                {errorMessage}
-              </p>
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-red-800"
+              >
+                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                <div>
+                  <p className="font-bold">ما قدرنا نكمل الرفع</p>
+                  <p className="mt-1 text-sm font-medium leading-6 text-red-700">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

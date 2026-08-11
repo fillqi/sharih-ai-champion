@@ -205,6 +205,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
     return json({
       attemptId,
+      chapterId: lesson?.chapterId ?? null,
       score: evaluation.score,
       passed: evaluation.passed,
       completed: evaluation.completed,
