@@ -14,6 +14,12 @@ import type { Lesson, LessonSourceEvidence, SceneConfig } from "@/lib/types";
 
 type LessonTab = "read" | "watch" | "ask";
 
+async function readJsonPayload(response: Response): Promise<unknown> {
+  const contentType = response.headers.get("content-type")?.toLowerCase() || "";
+  if (!contentType.includes("application/json")) return null;
+  return response.json().catch(() => null);
+}
+
 const LESSON_TABS: Array<{
   id: LessonTab;
   label: string;
@@ -39,7 +45,7 @@ export default function LessonPage() {
 
     fetch(`/api/lessons/${id}`, { cache: "no-store" })
       .then(async (response) => {
-        const payload: unknown = await response.json();
+        const payload = await readJsonPayload(response);
         if (!response.ok) {
           const message =
             payload !== null && typeof payload === "object" && "error" in payload
@@ -316,14 +322,19 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
     setIsPreparingAudio(true);
     try {
       const response = await fetch(`/api/lessons/${lesson.id}/speech`, { method: "POST" });
-      const payload: unknown = await response.json();
+      const payload = await readJsonPayload(response);
       if (!response.ok) {
         const message = payload !== null && typeof payload === "object" && "error" in payload
           ? String((payload as { error: unknown }).error)
-          : "تعذر تجهيز صوت شارح الآن";
+          : response.status === 404
+            ? "خدمة صوت شارح غير متاحة في الخادم الحالي. أعد تشغيل المشروع ثم حاول مرة أخرى."
+            : "تعذر تجهيز صوت شارح الآن";
         throw new Error(message);
       }
 
+      if (payload === null || typeof payload !== "object") {
+        throw new Error("وصلت استجابة غير صالحة من خدمة الصوت");
+      }
       const speech = payload as { audioUrl?: unknown; provider?: unknown };
       if (typeof speech.audioUrl !== "string") throw new Error("لم يصل ملف صوتي صالح");
       setResolvedAudioUrl(speech.audioUrl);
