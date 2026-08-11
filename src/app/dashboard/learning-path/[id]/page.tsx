@@ -47,17 +47,57 @@ export default function LearningPathPage() {
   const params = useParams();
   const id = params.id as string;
   const [chapterData, setChapterData] = useState<LearningPathResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    if (id) {
-       const visitorId = window.localStorage.getItem("sharih-visitor-id");
-       const query = visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : "";
-       fetch(`/api/chapters/${id}${query}`, { cache: "no-store" })
-        .then(res => res.json())
-        .then((data: LearningPathResponse) => setChapterData(data))
-        .catch(err => console.error(err));
-    }
+    if (!id) return;
+    let cancelled = false;
+    let refreshTimer: number | undefined;
+
+    const loadChapter = async () => {
+      try {
+        const visitorId = window.localStorage.getItem("sharih-visitor-id") || "";
+        const query = visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : "";
+        const response = await fetch(`/api/chapters/${id}${query}`, { cache: "no-store" });
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          const message =
+            payload !== null && typeof payload === "object" && "error" in payload
+              ? String((payload as { error: unknown }).error)
+              : "تعذر تحميل مسار التعلم";
+          throw new Error(message);
+        }
+        if (cancelled) return;
+
+        const data = payload as LearningPathResponse;
+        setChapterData(data);
+        setLoadError("");
+        if (
+          data.chapter.processingStatus !== "complete" &&
+          data.chapter.processingStatus !== "failed"
+        ) {
+          refreshTimer = window.setTimeout(loadChapter, 3000);
+        }
+      } catch (error) {
+        if (!cancelled) setLoadError(error instanceof Error ? error.message : "تعذر تحميل مسار التعلم");
+      }
+    };
+
+    void loadChapter();
+    return () => {
+      cancelled = true;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+    };
   }, [id]);
+
+  if (!chapterData && loadError) {
+    return (
+      <div role="alert" className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-red-700">
+        <p className="mb-4 font-bold">{loadError}</p>
+        <Link href="/dashboard/subjects" className="font-bold text-primary hover:underline">ارجع إلى موادك</Link>
+      </div>
+    );
+  }
 
   if (!chapterData) {
      return <div className="text-center py-20 text-slate-500">جاري تحميل مسار التعلم...</div>;
@@ -80,6 +120,11 @@ export default function LearningPathPage() {
           <FileText className="h-4 w-4" />
           {chapter.sourceKind === "audio" ? "تسجيل محاضرة" : "ملف PDF"} • {chapter.sourceSegmentCount} مراجع موثقة
         </div>
+        {chapter.processingError && (
+          <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
+            {chapter.processingError}
+          </p>
+        )}
       </FadeIn>
 
       {/* AI Agents Generation Banner */}
@@ -154,13 +199,22 @@ export default function LearningPathPage() {
 
                 {/* Card */}
                 <Card className={cn(
-                  "flex-1 p-6 relative overflow-hidden transition-all duration-300",
+                  "group/lesson flex-1 p-6 relative overflow-hidden transition-all duration-300",
                   isCompleted ? "border-success/30 shadow-sm bg-success/5" :
                   needsReview ? "border-warning/40 shadow-sm bg-warning/5" :
                   isAvailable ? "border-primary shadow-md scale-[1.02] bg-white" : 
                   isLocked ? "border-transparent bg-[#F8FAFB] opacity-70" : 
-                  "border-border shadow-sm bg-white"
+                  "border-border shadow-sm bg-white",
+                  !isLocked && "cursor-pointer hover:-translate-y-1 hover:border-primary/80 hover:shadow-xl focus-within:-translate-y-1 focus-within:border-primary focus-within:shadow-xl motion-reduce:hover:translate-y-0 motion-reduce:focus-within:translate-y-0",
                 )}>
+                  {!isLocked && (
+                    <Link
+                      href={`/dashboard/lesson/${lesson.id}`}
+                      aria-label={`${isCompleted ? "راجع" : needsReview ? "أعد دراسة" : "ابدأ"} درس ${lesson.titleAr}`}
+                      className="absolute inset-0 z-20 rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-primary/25"
+                    />
+                  )}
+
                   {/* Visual Left border for available */}
                   {(isAvailable || isCompleted || needsReview) && (
                     <div className={cn(
@@ -190,17 +244,14 @@ export default function LearningPathPage() {
 
                     <div className="mt-4 md:mt-0 flex shrink-0">
                       {isCompleted ? (
-                        <Link href={`/dashboard/lesson/${lesson.id}`}>
-                          <Button variant="outline" className="border-success/30 text-success hover:bg-success/10">راجع الدرس</Button>
-                        </Link>
+                        <Button tabIndex={-1} aria-hidden="true" variant="outline" className="pointer-events-none border-success/30 text-success transition-transform duration-200 group-hover/lesson:scale-105 group-hover/lesson:bg-success/10 group-hover/lesson:shadow-md">راجع الدرس</Button>
                       ) : needsReview ? (
-                        <Link href={`/dashboard/lesson/${lesson.id}`}>
-                          <Button className="bg-warning text-white hover:bg-warning/90">أعد دراسة الدرس</Button>
-                        </Link>
+                        <Button tabIndex={-1} aria-hidden="true" className="pointer-events-none bg-warning text-white transition-transform duration-200 group-hover/lesson:scale-105 group-hover/lesson:bg-warning/90 group-hover/lesson:shadow-md">أعد دراسة الدرس</Button>
                       ) : isAvailable ? (
-                        <Link href={`/dashboard/lesson/${lesson.id}`}>
-                          <Button className="shadow-sm">يلا نبدأ نذاكر</Button>
-                        </Link>
+                        <Button tabIndex={-1} aria-hidden="true" className="pointer-events-none gap-2 px-4 shadow-sm transition-transform duration-200 group-hover/lesson:scale-105 group-hover/lesson:bg-primary/85 group-hover/lesson:shadow-lg">
+                          <PlayCircle className="h-4 w-4" />
+                          يلا نبدأ نذاكر
+                        </Button>
                       ) : (
                         <Button variant="ghost" disabled className="text-slate-400">
                           {lesson.processingStatus === 'rendering_media' ? 'جاري التجهيز...' : 'مُقفّل'}

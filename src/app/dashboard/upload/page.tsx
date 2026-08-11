@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FadeIn } from "@/components/ui/motion";
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,6 +44,7 @@ export default function UploadPage() {
   const [progress, setProgress] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
+  const pollAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (status !== "processing") return;
@@ -54,6 +55,8 @@ export default function UploadPage() {
 
     return () => window.clearInterval(interval);
   }, [status]);
+
+  useEffect(() => () => pollAbortRef.current?.abort(), []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -76,25 +79,79 @@ export default function UploadPage() {
     }
   };
 
+  const pollUntilReady = async (chapterId: string, signal: AbortSignal) => {
+    let consecutiveFailures = 0;
+
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 3000));
+      if (signal.aborted) return;
+
+      try {
+        const pollRes = await fetch(`/api/chapters/${chapterId}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!pollRes.ok) throw new Error("تعذّر قراءة حالة المعالجة");
+
+        consecutiveFailures = 0;
+        const data = await pollRes.json();
+        const processingStatus = data.chapter?.processingStatus;
+
+        if (processingStatus === "extracting") {
+          setCurrentStep(0);
+          setProgress(15);
+        } else if (processingStatus === "splitting") {
+          setCurrentStep(1);
+          setProgress(35);
+        } else if (processingStatus === "processing") {
+          setCurrentStep(2);
+          setProgress(65);
+        } else if (processingStatus === "partial_ready" || processingStatus === "complete") {
+          setCurrentStep(3);
+          setProgress(100);
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
+          if (!signal.aborted) router.push(`/dashboard/learning-path/${chapterId}`);
+          return;
+        } else if (processingStatus === "failed") {
+          throw new Error(
+            `تعذّرت معالجة المصدر: ${data.chapter?.processingError || "حاول بملف أوضح."}`,
+          );
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= 3 || (error instanceof Error && error.message.includes("تعذّرت معالجة المصدر"))) {
+          throw error;
+        }
+      }
+    }
+
+    throw new Error("استغرقت المعالجة وقتًا أطول من المتوقع. المصدر محفوظ؛ راجع صفحة موادك بعد قليل.");
+  };
+
   const startProcessing = async () => {
-    if (!file || !chapterName || !subjectName) {
-      alert("يرجى تعبئة كافة الحقول أولاً!");
+    if (!file || !chapterName.trim() || !subjectName.trim()) {
+      setErrorMessage("أكمل اسم المادة واسم الفصل واختر ملفًا أولًا.");
       return;
     }
 
+    pollAbortRef.current?.abort();
+    const controller = new AbortController();
+    pollAbortRef.current = controller;
     setErrorMessage("");
     setStatus("processing");
+    setCurrentStep(0);
     setProgress(5);
-    
+
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("chapterTitle", chapterName);
-      formData.append("subjectName", subjectName);
-      
+      formData.append("chapterTitle", chapterName.trim());
+      formData.append("subjectName", subjectName.trim());
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -105,40 +162,17 @@ export default function UploadPage() {
         setStatus("idle");
         return;
       }
-      
+
       const { chapterId } = await res.json();
-      
-      const pollInterval = setInterval(async () => {
-        const pollRes = await fetch(`/api/chapters/${chapterId}`);
-        if (pollRes.ok) {
-          const data = await pollRes.json();
-          const pStatus = data.chapter.processingStatus;
-          
-          if (pStatus === "extracting") {
-            setCurrentStep(0); setProgress(15);
-          } else if (pStatus === "splitting") {
-            setCurrentStep(1); setProgress(35);
-          } else if (pStatus === "processing") {
-            setCurrentStep(2); setProgress(65);
-          } else if (pStatus === "partial_ready" || pStatus === "complete") {
-            setCurrentStep(3); setProgress(100);
-            clearInterval(pollInterval);
-            setTimeout(() => {
-              router.push(`/dashboard/learning-path/${chapterId}`);
-            }, 1500);
-          } else if (pStatus === "failed") {
-            clearInterval(pollInterval);
-            setErrorMessage(data.chapter.processingError || "تعذّرت معالجة المصدر. حاول بملف أوضح.");
-            setStatus("idle");
-          }
-        }
-      }, 3000);
-      
-    } catch {
-      setErrorMessage(
-        "تعذّر الاتصال بالخادم المحلي. تأكد أن localhost:3000 يعمل ثم حاول مرة أخرى.",
-      );
+      setCurrentStep(1);
+      setProgress(30);
+      await pollUntilReady(chapterId, controller.signal);
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      setErrorMessage(err instanceof Error ? err.message : "تعذّر رفع الملف");
       setStatus("idle");
+    } finally {
+      if (pollAbortRef.current === controller) pollAbortRef.current = null;
     }
   };
 
@@ -261,6 +295,7 @@ export default function UploadPage() {
             <div className="relative border-2 border-dashed border-slate-300 rounded-[16px] bg-[#F8FAFB] hover:bg-primary/5 hover:border-primary/50 hover:shadow-[0_0_30px_rgba(37,99,235,0.15)] transition-all duration-300 p-10 flex flex-col items-center justify-center text-center cursor-pointer group">
               <input 
                 type="file" 
+                aria-label="اختر ملف PDF أو تسجيل محاضرة"
                 accept=".pdf,.mp3,.wav,.m4a,.aac,.ogg,.flac,application/pdf,audio/*"
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-30"
                 onChange={handleFileChange}

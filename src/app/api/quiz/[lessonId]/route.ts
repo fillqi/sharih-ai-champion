@@ -8,7 +8,7 @@ import {
   type AdaptiveQuizQuestion,
 } from "@/lib/adaptive";
 import { generateAdaptiveRemediation } from "@/lib/agents/remediation";
-import { lessonsStore, quizAttemptsStore, quizzesStore } from "@/lib/store";
+import { lessonsStore, persistStore, quizAttemptsStore, quizzesStore } from "@/lib/store";
 import type { QuizAnswer, QuizAttempt } from "@/lib/types";
 
 type RouteContext = { params: Promise<{ lessonId: string }> };
@@ -168,6 +168,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     // The same attempt is updated after every answered question and finalized
     // automatically once all questions have a valid answer.
     quizAttemptsStore.set(attemptId, attempt);
+    await persistStore();
 
     const currentQuestionId =
       typeof record.currentQuestionId === "string"

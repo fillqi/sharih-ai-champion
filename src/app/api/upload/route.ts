@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
-import { chaptersStore } from "@/lib/store";
+import { chaptersStore, persistStore } from "@/lib/store";
 import { processChapter } from "@/lib/agents/pipeline";
 import { analyzeStudyFile, getPublicGeminiError } from "@/lib/utils/gemini";
 import { logger } from "@/lib/utils/logger";
@@ -103,6 +103,7 @@ export async function POST(req: NextRequest) {
     };
 
     chaptersStore.set(chapterId, chapter);
+    await persistStore();
     logger.info(
       "UploadAPI",
       `Analyzing ${file.name} (${file.size} bytes, ${mimeType}) with Gemini`,
@@ -123,6 +124,7 @@ export async function POST(req: NextRequest) {
     chapter.sourceLanguage = analysis.language;
     chapter.sourceSegments = analysis.sourceSegments;
     chapter.processingStatus = "splitting";
+    await persistStore();
 
     after(async () => {
       try {
@@ -144,7 +146,10 @@ export async function POST(req: NextRequest) {
       { status: 202 },
     );
   } catch (error) {
-    if (chapterId) chaptersStore.delete(chapterId);
+    if (chapterId) {
+      chaptersStore.delete(chapterId);
+      await persistStore();
+    }
     logger.error("UploadAPI", "Upload failed", error);
     const publicError = getPublicGeminiError(error);
     return NextResponse.json(

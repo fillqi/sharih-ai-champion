@@ -1,5 +1,4 @@
 import { logger } from '../utils/logger';
-import { generateSpeech } from '../utils/elevenlabs';
 import { SceneConfig } from '../types';
 import fs from 'fs';
 import path from 'path';
@@ -11,21 +10,14 @@ export async function mediaProducerAgent(
 ): Promise<{ audioUrl: string | null; videoUrl: string | null }> {
   logger.info('Agent_MediaProducer', `Starting media production for lesson ${lessonId}`);
   
-  let audioUrl: string | null = null;
+  const audioUrl: string | null = null;
   let videoUrl: string | null = null;
 
-  // 1. Audio Production
-  try {
-    const audioOutputPath = path.join(process.cwd(), 'public', 'uploads', 'audio', `${lessonId}.mp3`);
-    const success = await generateSpeech(videoScript, audioOutputPath);
-    if (success) {
-      audioUrl = `/uploads/audio/${lessonId}.mp3`;
-    }
-  } catch (error) {
-    logger.error('Agent_MediaProducer', 'Error generating speech', error);
-  }
+  // Audio is generated lazily on the first play request. This keeps chapter
+  // processing fast, reduces API usage, and lets the demo reuse the saved file.
+  void videoScript;
 
-  // 2. Video Rendering
+  // Optional video rendering
   const manimUrl = process.env.MANIM_WORKER_URL;
   if (!manimUrl) {
     logger.warn('Agent_MediaProducer', 'MANIM_WORKER_URL not configured. Skipping video rendering.');

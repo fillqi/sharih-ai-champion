@@ -9,5 +9,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
 
-  return NextResponse.json(lesson, { status: 200 });
+  return NextResponse.json(lesson, {
+    status: 200,
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

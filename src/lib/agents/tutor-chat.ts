@@ -2,6 +2,7 @@ import type { Content } from '@google/genai';
 import { streamGeminiWithRetry } from '../utils/gemini';
 import { logger } from '../utils/logger';
 import { ChatMessage, Lesson } from '../types';
+import { chatHistoryStore, persistStore } from '../store';
 
 export async function tutorChatAgent(
   lesson: Lesson, 
@@ -54,12 +55,13 @@ ${JSON.stringify(lesson.sourceEvidence)}
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text })}\n\n`));
         }
         
-        // Save to store here to persist the dynamic history
-        import('../store').then(({ chatHistoryStore }) => {
-            const history = chatHistoryStore.get(lesson.id) || [];
-            chatHistoryStore.set(lesson.id, [...history, { role: 'assistant', content: fullAssistantMessage, timestamp: Date.now() }]);
-            logger.info('Agent_TutorChat', `Appended assistant message (${fullAssistantMessage.length} chars) to history`);
-        });
+        const history = chatHistoryStore.get(lesson.id) || [];
+        chatHistoryStore.set(lesson.id, [
+          ...history,
+          { role: 'assistant', content: fullAssistantMessage, timestamp: Date.now() },
+        ]);
+        await persistStore();
+        logger.info('Agent_TutorChat', `Appended assistant message (${fullAssistantMessage.length} chars) to history`);
 
         controller.enqueue(encoder.encode('data: [DONE]\n\n'));
         controller.close();

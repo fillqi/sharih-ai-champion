@@ -96,6 +96,29 @@ test("confidence changes mastery evidence even when the selected answer is corre
   assert.equal(confident.score, guessed.score);
 });
 
+test("mastery moves to an unassessed concept before repeating an easy question", () => {
+  const questions = normalizeQuizQuestions("lesson-1", rawQuestions);
+  const result = evaluateAdaptiveQuiz(questions, [
+    {
+      questionId: "fractions-easy",
+      selectedAnswer: "جعل المقامات متساوية",
+      confidence: "confident",
+      answeredAt: 1,
+    },
+    {
+      questionId: "fractions-medium",
+      selectedAnswer: "توحيد المقامات",
+      confidence: "confident",
+      answeredAt: 2,
+    },
+  ]);
+
+  assert.equal(result.mastery[0].score >= 80, true);
+  assert.equal(result.nextTarget?.nextQuestionId, "decimals-hard");
+  assert.equal(result.nextTarget?.concept, "الأعداد العشرية");
+  assert.equal(result.nextTarget?.reason, "build_foundation");
+});
+
 test("lesson completion uses a 60 percent passing threshold", () => {
   assert.equal(LESSON_PASSING_SCORE, 60);
   assert.equal(isLessonPassingScore(59), false);

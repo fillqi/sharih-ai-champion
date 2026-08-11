@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { chaptersStore, lessonsStore, quizzesStore } from "../store";
+import { chaptersStore, lessonsStore, persistStore, quizzesStore } from "../store";
 import type {
   Lesson,
   LessonSourceEvidence,
@@ -12,7 +12,14 @@ import { contentGeneratorAgent } from "./content-generator";
 import { mediaProducerAgent } from "./media-producer";
 import { readerSplitterAgent, type SplitResult } from "./reader-splitter";
 
-const MAX_LESSONS_PER_UPLOAD = 8;
+const HARD_MAX_LESSONS_PER_UPLOAD = 8;
+const DEFAULT_MAX_LESSONS_PER_UPLOAD = 3;
+
+function maxLessonsPerUpload() {
+  const configured = Number.parseInt(process.env.SHARIH_MAX_LESSONS?.trim() || "", 10);
+  if (!Number.isFinite(configured) || configured < 1) return DEFAULT_MAX_LESSONS_PER_UPLOAD;
+  return Math.min(configured, HARD_MAX_LESSONS_PER_UPLOAD);
+}
 
 function normalizeText(value: string) {
   return value.replace(/\s+/g, " ").trim();
@@ -115,14 +122,16 @@ export async function processChapter(chapterId: string) {
   try {
     chapter.processingStatus = "splitting";
     chapter.processingError = null;
+    await persistStore();
     logger.info("Orchestrator", `Splitting real source for chapter ${chapterId}`);
 
     const allSplits = await readerSplitterAgent(chapter.extractedText);
-    const splits = allSplits.slice(0, MAX_LESSONS_PER_UPLOAD);
-    if (allSplits.length > MAX_LESSONS_PER_UPLOAD) {
+    const lessonLimit = maxLessonsPerUpload();
+    const splits = allSplits.slice(0, lessonLimit);
+    if (allSplits.length > lessonLimit) {
       logger.warn(
         "Orchestrator",
-        `Capped ${allSplits.length} generated lessons to ${MAX_LESSONS_PER_UPLOAD} for this MVP run`,
+        `Capped ${allSplits.length} generated lessons to ${lessonLimit} for this MVP run`,
       );
     }
     if (splits.length === 0) throw new Error("لم يتم العثور على وحدات دراسية واضحة في المصدر");
@@ -147,6 +156,7 @@ export async function processChapter(chapterId: string) {
         videoScript: "",
         videoUrl: null,
         audioUrl: null,
+        audioProvider: null,
         sceneConfig: [],
         sourceEvidence: evidenceForLesson(chapter.sourceSegments, split, lessonTextSlice),
         processingStatus: "pending",
@@ -161,6 +171,7 @@ export async function processChapter(chapterId: string) {
     chapter.lessonIds = lessonWork.map(({ lesson }) => lesson.id);
     chapter.totalLessons = lessonWork.length;
     chapter.processingStatus = "processing";
+    await persistStore();
 
     let completedLessons = 0;
     const failedLessonTitles: string[] = [];
@@ -171,6 +182,7 @@ export async function processChapter(chapterId: string) {
         await processSingleLesson(lesson, lessonTextSlice);
         completedLessons += 1;
         if (completedLessons === 1) chapter.processingStatus = "partial_ready";
+        await persistStore();
       } catch (error) {
         firstLessonFailure ??= error;
         failedLessonTitles.push(lesson.titleAr);
@@ -188,6 +200,7 @@ export async function processChapter(chapterId: string) {
     } else {
       chapter.processingStatus = "complete";
     }
+    await persistStore();
     logger.info(
       "Orchestrator",
       `Chapter ${chapterId} ready (${completedLessons}/${lessonWork.length} lessons)`,
@@ -195,6 +208,7 @@ export async function processChapter(chapterId: string) {
   } catch (error) {
     chapter.processingStatus = "failed";
     chapter.processingError = getPublicGeminiError(error).message;
+    await persistStore();
     logger.error("Orchestrator", `Chapter ${chapterId} processing failed`, error);
   }
 }
