@@ -7,6 +7,7 @@
 **AI Champion 2026 · المسار 1أ · مساعد الطالب**
 
 [![CI](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml/badge.svg)](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/fillqi/sharih-ai-champion?label=النسخة&color=7C3AED)](https://github.com/fillqi/sharih-ai-champion/releases/latest)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![Gemini](https://img.shields.io/badge/Gemini-3.5_Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
@@ -55,12 +56,20 @@ flowchart RL
 
 <table>
   <tr>
-    <td width="50%"><img src="./docs/images/sharih-upload-v3.jpg" alt="واجهة رفع PDF أو تسجيل محاضرة في شارح"></td>
-    <td width="50%"><img src="./docs/images/sharih-lesson-v3.jpg" alt="واجهة الدرس والمرجع في شارح"></td>
+    <td width="50%"><img src="./docs/images/sharih-step-1-upload.jpg" alt="الخطوة 1: رفع PDF أو تسجيل محاضرة في شارح"></td>
+    <td width="50%"><img src="./docs/images/sharih-step-2-grounded-lesson.jpg" alt="الخطوة 2: درس عربي موثق بصفحات المصدر"></td>
   </tr>
   <tr>
-    <td align="center">رفع المصدر</td>
-    <td align="center">درس عربي موثّق</td>
+    <td align="center"><strong>1. رفع المصدر</strong><br><sub>PDF أو تسجيل محاضرة</sub></td>
+    <td align="center"><strong>2. درس عربي موثّق</strong><br><sub>شرح مقيد بصفحات أو توقيتات المصدر</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/images/sharih-step-3-adaptive-feedback.jpg" alt="الخطوة 3: تغذية راجعة تكيفية بعد إجابة الطالب"></td>
+    <td width="50%"><img src="./docs/images/sharih-step-4-mastery-map.jpg" alt="الخطوة 4: خريطة إتقان المفاهيم بعد الاختبار"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>3. اكتشاف الفجوة</strong><br><sub>شرح علاجي وسؤال تالٍ يتكيّف مع المستوى</sub></td>
+    <td align="center"><strong>4. خريطة الإتقان</strong><br><sub>نقاط القوة والمفاهيم التي تحتاج مراجعة</sub></td>
   </tr>
 </table>
 
@@ -154,7 +163,7 @@ src/lib/utils/gemini.ts  تكامل Gemini متعدد الوسائط
 src/lib/adaptive.ts      حساب الإتقان واختيار السؤال التالي
 tests/                   اختبارات محرك التكيف وحماية الإجابات
 output/presentation/     عرض المشروع النهائي بصيغتي PPTX وPDF
-docs/images/             صور حقيقية من نسخة التحدي
+docs/images/             لقطات موثقة لرحلة الطالب في V3
 ```
 
 ## حدود نسخة التحدي
