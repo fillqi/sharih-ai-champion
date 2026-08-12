@@ -1,0 +1,38 @@
+name: بلاغ عن مشكلة
+description: ساعدنا على إعادة المشكلة ومعالجتها.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: لا تضع مفاتيح API أو ملفات دراسية خاصة في البلاغ.
+  - type: textarea
+    id: summary
+    attributes:
+      label: وصف المشكلة
+      description: ماذا حدث، وماذا كنت تتوقع؟
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: خطوات إعادة المشكلة
+      placeholder: |
+        1. افتح...
+        2. ارفع...
+        3. اضغط...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: بيئة التشغيل
+      description: نظام التشغيل، المتصفح، وإصدار Node.js.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: سجلات أو لقطات شاشة
+      description: احذف المفاتيح والبيانات الخاصة قبل الإرفاق.

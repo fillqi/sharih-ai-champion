@@ -11,9 +11,18 @@
 ![Gemini](https://img.shields.io/badge/Gemini-3.5_Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 
-[عرض المشروع PDF](./output/presentation/شارح_AI_Champion_2026.pdf) · [عرض PowerPoint](./output/presentation/شارح_AI_Champion_2026.pptx) · [التشغيل المحلي](#التشغيل-المحلي)
+[عرض المشروع PDF](./output/presentation/شارح_AI_Champions_2026_Sharih_V3.pdf) · [عرض PowerPoint القابل للتعديل](./output/presentation/شارح_AI_Champions_2026_قابل_للتعديل.pptx) · [دليل الديمو](./docs/DEMO_RUNBOOK.md) · [التشغيل المحلي](#التشغيل-المحلي)
 
 </div>
+
+## حالة المشروع
+
+| البند | الحالة |
+|---|---|
+| النسخة | V3 — نسخة التحدي النهائية |
+| التحقق الآلي | ESLint + الاختبارات + بناء الإنتاج عبر GitHub Actions |
+| التخزين | ملف JSON محلي لديمو مستخدم واحد |
+| مفاتيح API | خادمية فقط، ولا تُرفع إلى GitHub |
 
 ## الفكرة باختصار
 
@@ -46,8 +55,8 @@ flowchart RL
 
 <table>
   <tr>
-    <td width="50%"><img src="./docs/images/sharih-upload.png" alt="واجهة رفع PDF أو تسجيل محاضرة في شارح"></td>
-    <td width="50%"><img src="./docs/images/sharih-lesson.png" alt="واجهة الدرس والمرجع في شارح"></td>
+    <td width="50%"><img src="./docs/images/sharih-upload-v3.jpg" alt="واجهة رفع PDF أو تسجيل محاضرة في شارح"></td>
+    <td width="50%"><img src="./docs/images/sharih-lesson-v3.jpg" alt="واجهة الدرس والمرجع في شارح"></td>
   </tr>
   <tr>
     <td align="center">رفع المصدر</td>
@@ -144,7 +153,7 @@ src/lib/agents/          تقسيم المصدر والتوليد والمدرس
 src/lib/utils/gemini.ts  تكامل Gemini متعدد الوسائط
 src/lib/adaptive.ts      حساب الإتقان واختيار السؤال التالي
 tests/                   اختبارات محرك التكيف وحماية الإجابات
-output/presentation/     عرض المشروع بصيغتي PPTX وPDF
+output/presentation/     عرض المشروع النهائي بصيغتي PPTX وPDF
 docs/images/             صور حقيقية من نسخة التحدي
 ```
 
@@ -160,3 +169,12 @@ docs/images/             صور حقيقية من نسخة التحدي
 - **إيلاف فالح العتيبي** — مسؤولة تجربة المستخدم والمحتوى التعليمي.
 
 هذه النسخة هي التسليم الرسمي لمشروع «شارح» في تحدي AI Champion 2026.
+
+## المساهمة والأمان
+
+- راجع [دليل المساهمة](./CONTRIBUTING.md) قبل فتح Pull Request.
+- للإبلاغ عن ثغرة أو تسريب مفتاح، اتبع [سياسة الأمان](./SECURITY.md) ولا تنشر التفاصيل في Issue عامة.
+
+## الترخيص
+
+حقوق النشر محفوظة لفريق «شارح». لا يمنح هذا المستودع ترخيصًا مفتوح المصدر حاليًا.

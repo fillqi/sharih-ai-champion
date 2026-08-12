@@ -1,0 +1,23 @@
+name: اقتراح تحسين
+description: اقترح تحسينًا محددًا لتجربة «شارح».
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: ما المشكلة التي يحلها الاقتراح؟
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: الحل المقترح
+      description: اشرح تجربة الطالب المتوقعة والنتيجة المطلوبة.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: بدائل أو ملاحظات
