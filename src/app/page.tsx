@@ -1,225 +1,171 @@
-"use client";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  BarChart3,
+  BookOpen,
+  CalendarClock,
+  Check,
+  CircleHelp,
+  FileText,
+  MessageCircle,
+  Play,
+  Sparkles,
+  Target,
+  Upload,
+} from "lucide-react";
 
 import { Navbar } from "@/components/layout/Navbar";
-import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/motion";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { 
-  ArrowLeft, 
-  FileText, 
-  MessageSquare, 
-  PlayCircle, 
-  Target 
-} from "lucide-react";
-import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+
+const journeySteps = [
+  { number: "١", title: "ارفع المادة", description: "ملف PDF أو تسجيل محاضرة؛ والبداية من نفس مصدرك.", color: "violet" },
+  { number: "٢", title: "نفهمها", description: "نستخرج المفاهيم ونربط بينها في خريطة واضحة.", color: "green" },
+  { number: "٣", title: "نكيّفها لك", description: "نبني جلسة تركز على ما تحتاجه الآن، لا على كل شيء.", color: "blue" },
+] as const;
+
+const benefits = [
+  { icon: FileText, title: "شرح موثّق", description: "كل فكرة مرتبطة بصفحتها أو توقيتها في المادة الأصلية." },
+  { icon: Target, title: "اختبار يتكيّف", description: "السؤال التالي يتغير حسب فهمك وثقتك في الإجابة." },
+  { icon: CalendarClock, title: "مراجعة في وقتها", description: "نرجعك للمفهوم قبل أن يبهت، لا بعد أن تنساه." },
+] as const;
+
+function ProductCanvas() {
+  return (
+    <div className="relative isolate mx-auto w-full max-w-[680px]">
+      <div aria-hidden="true" className="absolute -left-8 top-1/2 -z-10 size-56 -translate-y-1/2 rounded-full bg-secondary min-[600px]:-left-16 min-[600px]:size-80" />
+      <Card className="border-0 bg-primary text-primary-foreground">
+        <CardHeader className="border-b border-white/20 px-5 pb-5 min-[600px]:px-7">
+          <CardTitle className="flex items-center justify-between gap-4 text-xl font-bold min-[600px]:text-2xl">
+            <span>مسارك يبدأ من هنا</span>
+            <span className="rounded-[12px] border border-white/30 px-3 py-1 text-xs font-semibold">٣ خطوات</span>
+          </CardTitle>
+          <CardDescription className="text-white/70">رفعنا المادة؛ والآن نبني لك طريقًا واضحًا داخلها.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 px-5 min-[600px]:grid-cols-[0.8fr_1.2fr] min-[600px]:px-7">
+          <div className="flex min-h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-dashed border-white/50 bg-white/8 p-5 text-center">
+            <FileText className="size-10" strokeWidth={1.6} />
+            <div><p className="font-bold">ملزمة_الفصل_الأول.pdf</p><p className="mt-1 text-xs text-white/60">PDF · ٢٤ صفحة</p></div>
+          </div>
+          <div className="relative flex flex-col gap-3 before:absolute before:bottom-5 before:right-[19px] before:top-5 before:w-px before:bg-white/30">
+            {[["١", "الفهم الأساسي", "الفكرة والمفاهيم"], ["٢", "التطبيق", "مثال وتمرين قصير"], ["٣", "التثبيت", "اختبار ومراجعة"]].map(([number, title, description]) => (
+              <div key={number} className="relative flex items-center gap-3 rounded-[16px] border border-white/20 bg-white/8 p-3">
+                <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border border-white/50 bg-primary font-bold">{number}</span>
+                <span><span className="block font-bold">{title}</span><span className="text-xs text-white/65">{description}</span></span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+        <CardFooter className="border-t border-white/20 bg-transparent px-5 py-4 text-xs text-white/70 min-[600px]:px-7">
+          <Sparkles className="ms-auto size-4" /><span className="ms-2">المسار يتغير مع تقدمك.</span>
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}
+
+function JourneyVisual({ index }: { index: number }) {
+  if (index === 0) return (
+    <Link href="/dashboard/upload" className="group flex min-h-44 flex-col items-center justify-center gap-3 rounded-[24px] border border-dashed border-primary/45 bg-card p-5 text-center transition-colors hover:border-primary hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+      <Upload className="size-8 text-primary transition-transform group-hover:-translate-y-1" /><span className="font-bold">اختر ملف PDF</span><span className="text-sm text-muted-foreground">أو سجّل محاضرتك</span>
+    </Link>
+  );
+  if (index === 1) return (
+    <div className="relative flex min-h-44 items-center justify-center rounded-[24px] border border-primary-200 bg-primary-50 p-5">
+      <span className="flex size-16 items-center justify-center rounded-full bg-primary-600 text-white"><BookOpen className="size-7" /></span>
+      {["top-5 right-8", "top-7 left-8", "bottom-5 right-12", "bottom-7 left-12"].map((position) => <span key={position} className={cn("absolute size-5 rounded-full border-4 border-card bg-primary-300", position)} />)}
+    </div>
+  );
+  return (
+    <div className="flex min-h-44 flex-col justify-center gap-4 rounded-[24px] border border-border bg-card p-5">
+      <div className="flex items-center justify-between gap-4"><span className="font-bold">الأنظمة الخطية</span><span className="text-sm text-primary">٧٢٪</span></div>
+      <Progress value={72} aria-valuetext="72%" className="h-2" />
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Check className="size-4 text-primary-600" /> ملخص المفاهيم</span><span className="flex items-center gap-2"><CircleHelp className="size-4 text-gold-600" /> تمرين يحتاج تركيزك</span></div>
+    </div>
+  );
+}
+
+function LearningInterface() {
+  return (
+    <Card className="border-0 bg-card text-card-foreground">
+      <CardHeader className="border-b border-border px-5 pb-5 min-[600px]:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-[14px] bg-secondary text-secondary-foreground"><BookOpen className="size-5" /></span><div><CardTitle className="text-lg font-bold">أساسيات علم النفس المعرفي</CardTitle><CardDescription>الفصل الثالث · الذاكرة والانتباه</CardDescription></div></div>
+          <span className="hidden text-xs text-muted-foreground min-[600px]:block">المصدر: صفحة ١٢</span>
+        </div>
+      </CardHeader>
+      <CardContent className="grid gap-4 px-5 min-[720px]:grid-cols-[1.15fr_0.85fr] min-[600px]:px-6">
+        <div className="rounded-[20px] bg-elevated p-5">
+          <div className="mb-4 flex items-center justify-between gap-3"><span className="font-bold">سؤال فهم</span><span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-white">١</span></div>
+          <p className="mb-5 font-semibold leading-7">أي عامل يساعد أكثر على تثبيت المعلومات في الذاكرة العاملة؟</p>
+          <div className="flex flex-col gap-2 text-sm"><span className="rounded-[12px] border border-border bg-card px-4 py-3 text-muted-foreground">زيادة عدد المعلومات في الوقت نفسه</span><span className="rounded-[12px] border border-primary bg-primary-50 px-4 py-3 font-semibold text-primary">تقليل المشتتات والتركيز على مهمة واحدة</span><span className="rounded-[12px] border border-border bg-card px-4 py-3 text-muted-foreground">تكرار المعلومة دون فهم</span></div>
+        </div>
+        <div className="flex flex-col gap-3 rounded-[20px] border border-border p-5"><div className="flex items-center gap-2 font-bold"><MessageCircle className="size-5 text-primary" />المساعد الذكي</div><p className="rounded-[16px] bg-primary-50 p-4 text-sm leading-7">أحسنت. تقليل المشتتات يترك مساحة أكبر لمعالجة المعلومة وربطها بما تعرفه.</p><p className="mt-auto text-xs text-muted-foreground">موثّق من صفحة ١٢</p></div>
+      </CardContent>
+      <CardFooter className="justify-between gap-4 border-t bg-transparent px-5 py-4 min-[600px]:px-6">
+        <div className="flex items-center gap-2 text-sm"><span className="flex size-7 items-center justify-center rounded-full bg-primary text-white">١</span><span>فهم</span><span className="text-muted-foreground">•••</span><span className="flex size-7 items-center justify-center rounded-full border border-border">٢</span><span className="hidden min-[600px]:inline">تطبيق</span></div>
+        <Link href="/dashboard" className={buttonVariants({ size: "sm" })}>التالي<ArrowLeft data-icon="inline-end" /></Link>
+      </CardFooter>
+    </Card>
+  );
+}
+
+function FeatureNote({ icon: Icon, title, children }: { icon: typeof Target; title: string; children: React.ReactNode }) {
+  return <div className="flex gap-4 min-[1080px]:flex-col"><span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-white/25 text-gold-300"><Icon className="size-5" /></span><div><h3 className="font-display text-2xl font-black">{title}</h3><p className="mt-2 leading-7 text-white/60">{children}</p></div></div>;
+}
+
+function MasteryNode({ icon: Icon, value, color, position }: { icon: typeof BookOpen; value: string; color: string; position: string }) {
+  return <div className={cn("relative z-10 flex items-center gap-4 min-[600px]:flex-col", position)}><span className={cn("flex size-20 items-center justify-center rounded-full text-white", color)}><Icon className="size-7" /></span><span className="font-display text-2xl font-black">{value}</span></div>;
+}
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen overflow-hidden bg-background text-foreground">
       <Navbar />
+      <main>
+        <section className="relative pb-24 pt-32 min-[600px]:pb-32 min-[600px]:pt-40">
+          <div className="mx-auto grid w-full max-w-[1590px] items-center gap-14 px-2 min-[600px]:px-8 min-[980px]:grid-cols-[0.88fr_1.12fr] min-[980px]:gap-16 min-[1200px]:px-12">
+            <div className="px-3 min-[600px]:px-0"><h1 className="font-display text-[clamp(3.25rem,5vw,5.4rem)] font-black leading-[1.08] text-foreground">من الملزمة<br />إلى فهمٍ يبقى</h1><p className="mt-7 max-w-[620px] text-lg leading-8 text-muted-foreground min-[600px]:text-xl min-[600px]:leading-9">حوّل ملفات PDF والمحاضرات المسجّلة إلى مسار دراسي متكيّف مع مستواك؛ يوضح الفكرة، يختبر فهمك، ويعرف متى تحتاج المراجعة.</p><div className="mt-9 flex flex-col gap-3 min-[420px]:flex-row"><Link href="/dashboard/upload" className={buttonVariants({ size: "lg" })}>ابدأ بمادتك<ArrowLeft data-icon="inline-end" /></Link><Link href="#how" className={buttonVariants({ variant: "outline", size: "lg" })}>شاهد كيف يعمل<Play data-icon="inline-end" /></Link></div></div>
+            <ProductCanvas />
+          </div>
+        </section>
 
-      <section className="relative min-h-[90vh] flex items-center pt-24 pb-12 overflow-hidden border-b border-border bg-slate-50/50">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9IiNFMkU4RjAiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent)] z-0 mix-blend-multiply opacity-60" />
-
-        <div className="relative z-10 max-w-[1280px] w-full mx-auto px-6 grid lg:grid-cols-2 gap-16 items-center">
-          <FadeIn className="text-right">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-border shadow-sm text-slate-700 text-sm font-semibold mb-6">
-              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              نسخة AI Champion 2026 • المسار التعليمي
+        <section id="how" className="rounded-t-[28px] border-t border-border bg-card py-24 min-[600px]:py-32">
+          <div className="mx-auto w-full max-w-[1590px] px-4 min-[600px]:px-8 min-[1200px]:px-12">
+            <div className="max-w-3xl"><h2 className="font-display text-[clamp(2.8rem,4vw,4.5rem)] font-black leading-[1.15]">كل مادة، لها طريقها</h2><p className="mt-5 text-lg leading-8 text-muted-foreground">لا نفرض قالبًا واحدًا على كل المواد. نقرأ بنية محتواك ونبني رحلة تناسبها وتناسبك.</p></div>
+            <div className="relative mt-16 grid gap-12 min-[760px]:grid-cols-3 min-[760px]:gap-8">
+              <svg aria-hidden="true" className="absolute inset-x-[12%] top-10 hidden h-20 w-[76%] min-[760px]:block" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 48 C180 5 320 95 500 50 S820 4 1000 48" fill="none" stroke="url(#journey-gradient)" strokeWidth="4" strokeLinecap="round" className="journey-line" /><defs><linearGradient id="journey-gradient" x1="0" x2="1"><stop stopColor="#3B82F6" /><stop offset="0.5" stopColor="#10B981" /><stop offset="1" stopColor="#7C3AED" /></linearGradient></defs></svg>
+              {journeySteps.map((step, index) => <article key={step.number} className="relative z-10 flex flex-col gap-5"><div className="flex items-center gap-4 min-[760px]:flex-col min-[760px]:text-center"><span data-color={step.color} className="step-node flex size-20 shrink-0 items-center justify-center rounded-full border-2 bg-card font-display text-3xl font-black">{step.number}</span><div><h3 className="font-display text-3xl font-black leading-tight">{step.title}</h3><p className="mt-2 leading-7 text-muted-foreground">{step.description}</p></div></div><JourneyVisual index={index} /></article>)}
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-7xl font-bold text-slate-900 leading-[1.1] tracking-tight mb-6 relative">
-              اختصر وقتك،
-              <br />
-              <div className="relative inline-block mt-3">
-                <span className="relative z-10 text-primary">وشارح يعطيك الزبدة</span>
-                <div className="absolute bottom-1 left-0 right-0 h-4 bg-secondary/20 -z-10 -rotate-2 scale-105" />
-              </div>
-            </h1>
-            <p className="text-lg md:text-xl text-slate-600 max-w-xl mb-10 leading-relaxed font-medium">
-              ارفع PDF أو تسجيل محاضرة؛ Gemini يفهمه مباشرة ويحوّله إلى درس عربي موثّق بالصفحة أو التوقيت، ثم يكيّف الأسئلة والشرح حسب فجواتك.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center gap-4">
-              <Link href="/dashboard">
-                <Button size="lg" className="h-14 px-8 text-lg rounded-[8px] gap-3 bg-primary hover:bg-primary/90 shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:shadow-[0_0_30px_rgba(37,99,235,0.5)] hover:-translate-y-1 transition-all duration-300 w-full sm:w-auto">
-                  يلا نبدأ نذاكر
-                  <ArrowLeft className="w-5 h-5 rtl:-scale-x-100" />
-                </Button>
-              </Link>
-            </div>
-          </FadeIn>
-
-          <FadeIn delay={0.2} className="relative hidden lg:block">
-            <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-secondary/10 rounded-3xl transform rotate-3 scale-105" />
-            <Card className="relative bg-white/90 backdrop-blur-sm p-6 border-slate-200/60 shadow-2xl rounded-2xl overflow-hidden flex flex-col gap-4">
-              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white">
-                  <PlayCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="font-bold text-slate-900">وش هو التفكير التصميمي؟</div>
-                  <div className="text-sm text-slate-500">من صفحة ١٢ في مادتك</div>
-                </div>
-              </div>
-              <div className="w-full h-48 bg-slate-100 rounded-xl relative overflow-hidden group border border-slate-200">
-                <div className="absolute inset-0 bg-slate-800" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-white/20 backdrop-blur rounded-full flex items-center justify-center">
-                  <PlayCircle className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <MessageSquare className="w-4 h-4 text-secondary" />
-                  أسئلة على الماشي
-                </div>
-                <div className="px-3 py-1 bg-white border border-slate-200 rounded-md text-xs font-bold text-success shadow-sm">
-                  مضبوط ✓
-                </div>
-              </div>
-            </Card>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section id="features" className="py-32 bg-white relative">
-        <div className="max-w-[1280px] w-full mx-auto px-6">
-          <FadeIn className="mb-16 md:w-1/2">
-            <h2 className="text-3xl md:text-5xl font-bold mb-6 leading-tight">مو بس نلخص لك، <br/>احنا <span className="text-primary">نعيد برمجة</span> منهجك</h2>
-            <p className="text-slate-600 text-lg leading-relaxed font-medium">كل تول وحركة في شارح ضبطناها عشان نفكك من العُقد اللي تقفل الأخلاق أيام الفاينل والميدتيرم.</p>
-          </FadeIn>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[280px]">
-            <FadeIn delay={0.1} className="md:col-span-2 relative group">
-              <Card className="h-full bg-slate-50/50 border-slate-200 overflow-hidden flex flex-col justify-end p-8 hover:bg-white hover:shadow-xl hover:border-slate-300 hover:-translate-y-1 transition-all duration-300">
-                <div className="absolute top-8 right-8 w-12 h-12 bg-white rounded-xl shadow-sm border border-slate-200 flex items-center justify-center z-10 group-hover:scale-110 group-hover:rotate-3 transition-transform">
-                  <FileText className="w-6 h-6 text-slate-800" />
-                </div>
-                <div className="relative z-10 w-2/3">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-3">نفصفص الملازم فصفصة</h3>
-                  <p className="text-slate-600 font-medium leading-relaxed">
-                    نظامنا الرهيب مو بس يقرا كلام قراية، يفهم العناوين، والأقسام، والجداول العلة حق الجامعة ويرتبها لك بمسار يمشي معك خطوة بخطوة.
-                  </p>
-                </div>
-              </Card>
-            </FadeIn>
-
-            <FadeIn delay={0.2} className="md:col-span-1 group">
-              <Card className="h-full bg-primary text-white border-primary overflow-hidden p-8 flex flex-col justify-between hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-1 transition-all duration-300">
-                <PlayCircle className="w-10 h-10 text-white/50 group-hover:text-white group-hover:scale-110 group-hover:rotate-6 transition-all" />
-                <div>
-                  <h3 className="text-xl font-bold mb-2">PDF أو تسجيل صوتي</h3>
-                  <p className="text-primary-foreground/80 font-medium">
-                    Gemini يفهم المصدر متعدد الوسائط ويربط الشرح بصفحته أو توقيته.
-                  </p>
-                </div>
-              </Card>
-            </FadeIn>
-
-            <FadeIn delay={0.3} className="md:col-span-1 group">
-              <Card className="h-full bg-secondary/5 border-secondary/10 overflow-hidden p-8 flex flex-col justify-between group hover:bg-secondary/10 hover:shadow-xl hover:border-secondary/30 hover:-translate-y-1 transition-all duration-300">
-                <MessageSquare className="w-10 h-10 text-secondary group-hover:scale-110 group-hover:-rotate-6 transition-all" />
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-2">فازع لك بأي وقت</h3>
-                  <p className="text-slate-600 font-medium">
-                    مدرس Gemini يجاوب من نفس منهجك ويذكر مرجع المعلومة بدل الكلام العام.
-                  </p>
-                </div>
-              </Card>
-            </FadeIn>
-
-            <FadeIn delay={0.4} className="md:col-span-2 p-0 group">
-              <Card className="h-full bg-white border-slate-200 overflow-hidden flex items-center p-8 gap-8 hover:shadow-xl hover:border-slate-300 hover:-translate-y-1 transition-all duration-300">
-                <div className="flex-1">
-                  <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center mb-6 group-hover:bg-emerald-100 group-hover:scale-110 transition-all">
-                    <Target className="w-6 h-6 text-emerald-600" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-slate-900 mb-3">نختبرك على قد فهمك</h3>
-                  <p className="text-slate-600 font-medium leading-relaxed">
-                    عشان ما تذاكر أي كلام وتتوه، النظام بيختبرك بشكل ذكي ويركز على الأشياء اللي دايم تجيب فيها العيد لين ما تضبطها.
-                  </p>
-                </div>
-                <div className="hidden md:flex w-[200px] flex-col gap-3 opacity-60">
-                  <div className="h-10 w-full bg-slate-100 rounded-lg flex items-center px-4 border border-slate-200"><div className="w-4 h-4 rounded-full bg-success shrink-0" /></div>
-                  <div className="h-10 w-full bg-slate-100 rounded-lg flex items-center px-4 border border-slate-200 border-l-4 border-l-primary shadow-sm"><div className="w-4 h-4 rounded-full bg-slate-300 shrink-0" /></div>
-                  <div className="h-10 w-full bg-slate-100 rounded-lg flex items-center px-4 border border-slate-200"><div className="w-4 h-4 rounded-full bg-slate-300 shrink-0" /></div>
-                </div>
-              </Card>
-            </FadeIn>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="technology" className="py-32 bg-slate-900 text-white">
-        <div className="max-w-[1280px] w-full mx-auto px-6">
-          <FadeIn className="text-center mb-16 md:w-2/3 mx-auto">
-            <h2 className="text-3xl md:text-5xl font-bold mb-6 leading-tight">وش يصير خلف الكواليس؟</h2>
-            <p className="text-slate-400 text-lg">قدرتان واضحتان تجعل شارح أكثر من واجهة دردشة.</p>
-          </FadeIn>
-
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center max-w-4xl mx-auto">
-            <StaggerItem>
-              <Card className="p-8 md:p-10 rounded-2xl bg-white/5 border-white/10 text-white backdrop-blur-md">
-                <h3 className="text-2xl font-bold mb-2">١. فهم المصدر</h3>
-                <p className="text-slate-400 font-medium mb-8">Gemini يستقبل المادة نفسها، مو رسالة نصية منسوخة.</p>
-                <div className="mb-6"><span className="text-5xl font-bold">Multimodal</span></div>
-                <ul className="space-y-4 mb-10 font-medium">
-                  <li className="flex items-center gap-3 text-slate-300">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary" /> PDF أو تسجيل صوتي حتى 50MB
-                  </li>
-                  <li className="flex items-center gap-3 text-slate-300">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary" /> صفحة أو توقيت لكل مقطع
-                  </li>
-                  <li className="flex items-center gap-3 text-slate-300">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary" /> مخرجات منظمة للدروس والأسئلة
-                  </li>
-                </ul>
-                <div className="w-full rounded-lg bg-white/10 px-4 py-3 text-center font-bold text-cyan-300">قدرة Gemini تتجاوز الدردشة النصية</div>
-              </Card>
-            </StaggerItem>
-
-            <StaggerItem className="relative">
-              <Card className="p-8 md:p-10 rounded-2xl bg-primary border border-primary shadow-2xl text-white transform md:scale-105">
-                <div className="inline-flex py-1 px-3 bg-white/20 rounded-full text-xs font-bold mb-4">القلب التقني</div>
-                <h3 className="text-2xl font-bold mb-2">٢. التكيّف</h3>
-                <p className="text-primary-foreground/80 font-medium mb-8">المسار يتغير حسب ما يعرفه الطالب فعلًا.</p>
-                <div className="mb-6 flex items-baseline gap-2">
-                  <span className="text-5xl font-bold">Adaptive</span>
-                </div>
-                <ul className="space-y-4 mb-10 font-medium">
-                  <li className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-white" /> مفهوم + صعوبة + هدف لكل سؤال
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-white" /> الثقة تدخل في درجة الإتقان
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-white" /> السؤال التالي يركز على أضعف مفهوم
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-white" /> شرح علاجي مخصص من Gemini
-                  </li>
-                </ul>
-                <Link href="/dashboard/upload" className="block w-full rounded-lg bg-white px-4 py-3 text-center font-bold text-primary shadow-md">جرّب المسار الحقيقي</Link>
-              </Card>
-            </StaggerItem>
-          </StaggerContainer>
-        </div>
-      </section>
-
-      <footer className="bg-slate-950 text-slate-400 py-12 border-t border-slate-800">
-        <div className="max-w-[1280px] mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-white">شارح</span>
+        <section id="features" className="bg-card px-2 pb-24 min-[600px]:px-8 min-[600px]:pb-32">
+          <div className="mx-auto max-w-[1590px] rounded-[28px] bg-dark-gradient px-4 py-16 text-white min-[600px]:px-8 min-[600px]:py-20 min-[1200px]:px-12">
+            <div className="mx-auto max-w-4xl text-center"><h2 className="font-display text-[clamp(2.8rem,4vw,4.5rem)] font-black leading-[1.12]">تذاكر بوضوح، مو بكثرة</h2><p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-white/65">شرحٌ من مصدرك، سؤال في وقته، ومساعد يفهم أين توقفت بالضبط.</p></div>
+            <div className="mt-14 grid items-center gap-8 min-[1080px]:grid-cols-[240px_minmax(0,1fr)_240px]"><div className="grid gap-8 min-[600px]:grid-cols-2 min-[1080px]:grid-cols-1"><FeatureNote icon={Target} title="مسار يتكيّف معك">يعيد ترتيب الموضوعات حسب تقدمك، لا حسب ترتيب الصفحات فقط.</FeatureNote><FeatureNote icon={FileText} title="من مصادر موثّقة">كل تفسير يرجع إلى الصفحة أو التوقيت الذي أُخذ منه.</FeatureNote></div><LearningInterface /><div className="grid gap-8 min-[600px]:grid-cols-2 min-[1080px]:grid-cols-1"><FeatureNote icon={Play} title="يدعم المحاضرات">يفهم التسجيل ويربط الفكرة بلحظتها في الصوت.</FeatureNote><FeatureNote icon={MessageCircle} title="مساعد يفهم سياقك">اسأل بلغتك، وخذ إجابة مبنية على مادتك نفسها.</FeatureNote></div></div>
           </div>
-          <div className="flex gap-8 text-sm font-medium">
-            <Link href="#features" className="hover:text-white transition-colors">عن شارح</Link>
-            <Link href="#technology" className="hover:text-white transition-colors">التقنية</Link>
-            <Link href="https://github.com/fillqi/sharih-ai-champion" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub</Link>
+        </section>
+
+        <section id="benefits" className="bg-background py-24 min-[600px]:py-32">
+          <div className="mx-auto grid w-full max-w-[1590px] items-center gap-16 px-4 min-[600px]:px-8 min-[940px]:grid-cols-[0.9fr_1.1fr] min-[1200px]:px-12">
+            <div><h2 className="font-display text-[clamp(2.8rem,4vw,4.5rem)] font-black leading-[1.15]">كل جلسة تعرف<br />خطوتك التالية</h2><div className="mt-10 flex flex-col">{benefits.map(({ icon: Icon, title, description }) => <div key={title} className="grid grid-cols-[48px_1fr] gap-4 border-b border-border py-6 first:border-t"><span className="flex size-12 items-center justify-center rounded-[16px] border border-primary/20 text-primary"><Icon className="size-5" /></span><div><h3 className="font-display text-2xl font-black">{title}</h3><p className="mt-2 leading-7 text-muted-foreground">{description}</p></div></div>)}</div></div>
+            <div className="relative min-h-[430px] overflow-hidden rounded-[28px] bg-card p-6 min-[600px]:p-10"><div className="absolute inset-x-8 top-1/2 h-2 -translate-y-1/2 rounded-full bg-elevated" /><div className="absolute inset-y-8 left-1/2 w-2 -translate-x-1/2 rounded-full bg-elevated min-[600px]:hidden" /><div className="relative grid h-full min-h-[350px] grid-rows-3 items-center gap-6 min-[600px]:grid-cols-3 min-[600px]:grid-rows-1"><MasteryNode icon={BookOpen} value="فهم" color="bg-primary" position="self-start min-[600px]:self-center" /><MasteryNode icon={CircleHelp} value="اختبار" color="bg-gold-400" position="self-center" /><MasteryNode icon={BarChart3} value="إتقان" color="bg-primary-500" position="self-end min-[600px]:self-center" /></div></div>
           </div>
-          <div className="text-sm">
-            © {new Date().getFullYear()} شارح. كل الحقوق محفوظة لنا.
-          </div>
-        </div>
-      </footer>
+        </section>
+
+        <section className="px-2 pb-10 min-[600px]:px-8 min-[600px]:pb-12"><div className="relative mx-auto grid max-w-[1590px] items-center gap-8 overflow-hidden rounded-[28px] bg-cta-gradient px-6 py-14 text-white min-[600px]:px-10 min-[600px]:py-16 min-[860px]:grid-cols-[1fr_auto] min-[1200px]:px-16"><div aria-hidden="true" className="cta-lines absolute inset-y-0 left-0 w-1/2 opacity-50" /><div className="relative z-10"><h2 className="font-display text-[clamp(2.8rem,5vw,5rem)] font-black leading-[1.08]">خلّ مادتك تشرح نفسها</h2><p className="mt-5 max-w-2xl text-lg leading-8 text-white/70">ارفع ملفك أو سجّل محاضرتك، ودع شارح يبني لك مسارًا واضحًا يتكيّف معك خطوة بخطوة.</p></div><Link href="/dashboard/upload" className={cn(buttonVariants({ size: "lg" }), "relative z-10 bg-white text-foreground hover:bg-white/90")}>ابدأ الآن<ArrowLeft data-icon="inline-end" /></Link></div></section>
+      </main>
+      <footer className="px-4 pb-10 min-[600px]:px-8"><div className="mx-auto flex max-w-[1590px] flex-col items-center justify-between gap-6 border-t border-border pt-8 text-sm text-muted-foreground min-[760px]:flex-row"><Link href="/" className="font-display text-3xl font-black text-secondary">شارح</Link><div className="flex flex-wrap items-center justify-center gap-6"><Link href="#how" className="transition-colors hover:text-foreground">كيف يعمل</Link><Link href="#features" className="transition-colors hover:text-foreground">المميزات</Link><Link href="/pitch" className="transition-colors hover:text-foreground">عن المشروع</Link></div><span>© ٢٠٢٦ شارح. صُمم لرحلة فهم أوضح.</span></div></footer>
     </div>
   );
 }

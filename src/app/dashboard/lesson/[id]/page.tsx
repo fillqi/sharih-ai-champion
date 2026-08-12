@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { FadeIn } from "@/components/ui/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3, Loader2, Volume2 } from "lucide-react";
+import { BookOpen, PlayCircle, MessageSquare, Send, CheckCircle2, Play, Pause, FileText, Clock3, Loader2, Volume2, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -13,6 +13,12 @@ import ReactMarkdown from 'react-markdown';
 import type { Lesson, LessonSourceEvidence, SceneConfig } from "@/lib/types";
 
 type LessonTab = "read" | "watch" | "ask";
+
+async function readJsonPayload(response: Response): Promise<unknown> {
+  const contentType = response.headers.get("content-type")?.toLowerCase() || "";
+  if (!contentType.includes("application/json")) return null;
+  return response.json().catch(() => null);
+}
 
 const LESSON_TABS: Array<{
   id: LessonTab;
@@ -39,7 +45,7 @@ export default function LessonPage() {
 
     fetch(`/api/lessons/${id}`, { cache: "no-store" })
       .then(async (response) => {
-        const payload: unknown = await response.json();
+        const payload = await readJsonPayload(response);
         if (!response.ok) {
           const message =
             payload !== null && typeof payload === "object" && "error" in payload
@@ -316,14 +322,19 @@ function WatchTabContent({ lesson }: { lesson: Lesson }) {
     setIsPreparingAudio(true);
     try {
       const response = await fetch(`/api/lessons/${lesson.id}/speech`, { method: "POST" });
-      const payload: unknown = await response.json();
+      const payload = await readJsonPayload(response);
       if (!response.ok) {
         const message = payload !== null && typeof payload === "object" && "error" in payload
           ? String((payload as { error: unknown }).error)
-          : "تعذر تجهيز صوت شارح الآن";
+          : response.status === 404
+            ? "خدمة صوت شارح غير متاحة في الخادم الحالي. أعد تشغيل المشروع ثم حاول مرة أخرى."
+            : "تعذر تجهيز صوت شارح الآن";
         throw new Error(message);
       }
 
+      if (payload === null || typeof payload !== "object") {
+        throw new Error("وصلت استجابة غير صالحة من خدمة الصوت");
+      }
       const speech = payload as { audioUrl?: unknown; provider?: unknown };
       if (typeof speech.audioUrl !== "string") throw new Error("لم يصل ملف صوتي صالح");
       setResolvedAudioUrl(speech.audioUrl);
@@ -503,7 +514,7 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
      if (scrollRef.current) {
         scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
      }
-  }, [msgs]);
+  }, [msgs, loading]);
 
   const send = async () => {
     if (!msg.trim() || loading) return;
@@ -535,7 +546,6 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
       const decoder = new TextDecoder("utf-8");
 
       setMsgs(prev => [...prev, { role: "ai", text: "" }]);
-
       let aiFullMsg = "";
       let eventBuffer = "";
       const processEvent = (event: string) => {
@@ -557,7 +567,6 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         eventBuffer += decoder.decode(value, { stream: true });
         const events = eventBuffer.split("\n\n");
         eventBuffer = events.pop() || "";
@@ -579,6 +588,8 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
       setLoading(false);
     }
   };
+
+  const isWaitingForReply = loading && msgs[msgs.length - 1]?.role === "user";
 
   return (
     <div className="flex flex-col h-full bg-[#FAFBFA]/50">
@@ -602,6 +613,26 @@ function AskTabContent({ lessonId, onMessage }: { lessonId: string, onMessage: (
             </div>
           </div>
         ))}
+
+        {isWaitingForReply && (
+          <div className="flex max-w-[80%] self-end" role="status" aria-live="polite" aria-label="شارح يفكر في الرد">
+            <div className="flex items-center gap-3 rounded-2xl rounded-tl-sm border border-primary/15 bg-white px-4 py-3 text-sm font-bold text-slate-600 shadow-sm ring-1 ring-primary/5 ring-offset-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Sparkles className="h-4 w-4 animate-pulse" aria-hidden="true" />
+              </span>
+              <span>شارح يفكر</span>
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {[0, 1, 2].map((dot) => (
+                  <span
+                    key={dot}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-pulse"
+                    style={{ animationDelay: `${dot * 140}ms` }}
+                  />
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="p-4 bg-white border-t border-border shrink-0">

@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { chaptersStore, persistStore } from "@/lib/store";
 import { processChapter } from "@/lib/agents/pipeline";
-import { analyzeStudyFile } from "@/lib/utils/gemini";
+import { analyzeStudyFile, getPublicGeminiError } from "@/lib/utils/gemini";
 import { logger } from "@/lib/utils/logger";
 import { Chapter } from "@/lib/types";
 
@@ -41,14 +41,6 @@ function resolveStudyFileMimeType(file: File) {
 
   const extension = file.name.split(".").pop()?.toLowerCase() || "";
   return MIME_BY_EXTENSION[extension] || null;
-}
-
-function errorMessage(error: unknown) {
-  if (!(error instanceof Error)) return "تعذّرت معالجة الملف";
-  if (error.message.includes("GEMINI_API_KEY")) {
-    return "مفتاح Gemini غير مضاف إلى الخادم بعد";
-  }
-  return error.message;
 }
 
 export async function POST(req: NextRequest) {
@@ -159,6 +151,17 @@ export async function POST(req: NextRequest) {
       await persistStore();
     }
     logger.error("UploadAPI", "Upload failed", error);
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 });
+    const publicError = getPublicGeminiError(error);
+    return NextResponse.json(
+      {
+        error: publicError.message,
+        errorCode: publicError.code,
+        retryable: publicError.retryable,
+        ...(publicError.retryAfterSeconds
+          ? { retryAfterSeconds: publicError.retryAfterSeconds }
+          : {}),
+      },
+      { status: publicError.status },
+    );
   }
 }

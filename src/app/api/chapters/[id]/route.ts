@@ -1,18 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { chaptersStore, lessonsStore, quizAttemptsStore } from "@/lib/store";
+import { getLessonQuizProgress } from "@/lib/quiz-policy";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const chapter = chaptersStore.get(id);
-  const visitorId = req.nextUrl.searchParams.get("visitorId")?.trim();
   
   if (!chapter) {
     return NextResponse.json({ error: "Chapter not found" }, { status: 404 });
   }
 
+  const visitorId = req.nextUrl.searchParams.get("visitorId")?.trim();
+  const lessonIds = new Set(chapter.lessonIds);
+  const attemptsByLesson = new Map<string, Array<{ completed: boolean; score: number }>>();
+
+  if (visitorId) {
+    for (const attempt of quizAttemptsStore.values()) {
+      if (attempt.visitorId !== visitorId || !lessonIds.has(attempt.lessonId)) continue;
+      const attempts = attemptsByLesson.get(attempt.lessonId) ?? [];
+      attempts.push({ completed: attempt.completed, score: attempt.score });
+      attemptsByLesson.set(attempt.lessonId, attempts);
+    }
+  }
+
   const lessons = chapter.lessonIds.map(id => {
     const lesson = lessonsStore.get(id);
     if (!lesson) return null;
+    const quizProgress = getLessonQuizProgress(attemptsByLesson.get(lesson.id) ?? []);
     return {
       id: lesson.id,
       lessonNumber: lesson.lessonNumber,
@@ -26,14 +40,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       durationSeconds: lesson.durationSeconds,
       hasVideo: !!lesson.videoUrl,
       hasAudio: !!lesson.audioUrl,
-      completed: visitorId
-        ? [...quizAttemptsStore.values()].some(
-            (attempt) =>
-              attempt.visitorId === visitorId &&
-              attempt.lessonId === lesson.id &&
-              attempt.completed,
-          )
-        : false,
+      quizStatus: quizProgress.status,
+      quizScore: quizProgress.score,
     };
   }).filter(Boolean);
 

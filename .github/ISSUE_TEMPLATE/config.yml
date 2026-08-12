@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: بلاغ أمني خاص
+    url: https://github.com/fillqi/sharih-ai-champion/security/advisories/new
+    about: لا تنشر الثغرات أو المفاتيح في Issue عامة.
