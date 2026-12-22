@@ -53,3 +53,11 @@ next-env.d.ts
 # local build and presentation QA artifacts
 /.tmp/
 *.inspect.ndjson
+
+# Internal presentation and design review materials
+/internal/
+/docs/DEMO_RUNBOOK.md
+/design-qa.md
+/docs/concepts/
+/docs/qa/
+/output/presentation/

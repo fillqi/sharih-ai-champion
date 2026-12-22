@@ -1,29 +1,40 @@
 <div align="center" dir="rtl">
 
-# شارح
+# شارح | Sharh
 
 ### رفيق دراسي عربي يفهم مادتك ويكيّف الشرح مع فجواتك
 
-**AI Champion 2026 · المسار 1أ · مساعد الطالب**
+**AI-powered Arabic learning companion · AI Champion 2026 (Tuwaiq Academy)**
 
 [![CI](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml/badge.svg)](https://github.com/fillqi/sharih-ai-champion/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/fillqi/sharih-ai-champion?label=النسخة&color=7C3AED)](https://github.com/fillqi/sharih-ai-champion/releases/latest)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![Gemini](https://img.shields.io/badge/Gemini-3.5_Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 
-[عرض المشروع PDF](./output/presentation/شارح_AI_Champions_2026_Sharih_V3.pdf) · [عرض PowerPoint القابل للتعديل](./output/presentation/شارح_AI_Champions_2026_قابل_للتعديل.pptx) · [دليل الديمو](./docs/DEMO_RUNBOOK.md) · [التشغيل المحلي](#التشغيل-المحلي)
+[Features](#overview) · [رحلة الطالب](#رحلة-الطالب) · [التشغيل المحلي](#التشغيل-المحلي)
 
 </div>
+
+## Overview
+
+**Sharh (شارح)** is an Arabic-first AI learning companion developed for Tuwaiq Academy's AI Champion 2026 hackathon. It transforms a PDF or lecture recording into structured Arabic lessons, interactive quizzes, and personalized explanations with references to the original source.
+
+- **Multimodal learning:** Understands PDFs and lecture audio with Google Gemini.
+- **Source-grounded explanations:** Connects learning content to page numbers or timestamps.
+- **Adaptive assessment:** Uses answer correctness and confidence to identify knowledge gaps and select a suitable next question.
+- **Personalized support:** Provides targeted explanations, an Arabic AI tutor, and voice narration via Gemini TTS.
+- **Mastery map:** Shows concept-level progress and areas that need further practice.
+
+Built with **Next.js, React, TypeScript, Tailwind CSS, and Google Gemini**. The current version is a functional hackathon prototype for local, single-user learning; a valid Gemini API key is required for live AI features.
 
 ## حالة المشروع
 
 | البند | الحالة |
 |---|---|
-| النسخة | V3 — نسخة التحدي النهائية |
+| النسخة | V3 — نموذج أولي وظيفي |
 | التحقق الآلي | ESLint + الاختبارات + بناء الإنتاج عبر GitHub Actions |
-| التخزين | ملف JSON محلي لديمو مستخدم واحد |
-| مفاتيح API | خادمية فقط، ولا تُرفع إلى GitHub |
+| التخزين | ملف JSON محلي لمستخدم واحد |
+| مفاتيح API | تُضبط محليًا على الخادم عبر متغيرات البيئة |
 
 ## الفكرة باختصار
 
@@ -76,7 +87,7 @@ flowchart RL
 ## البنية التقنية
 
 - **الواجهة:** Next.js 16، React 19، TypeScript، Tailwind CSS، Framer Motion.
-- **الذكاء الاصطناعي:** Gemini 3.5 Flash عبر الحزمة الرسمية `@google/genai`.
+- **الذكاء الاصطناعي:** Gemini 3.5 Flash-Lite عبر الحزمة الرسمية `@google/genai`.
 - **المدخلات:** PDF وMP3 وWAV وM4A وAAC وOGG وFLAC، بحد أقصى 50MB.
 - **التخصيص:** محرك إتقان يدمج صحة الإجابة مع ثقة الطالب ويختار الهدف التالي.
 - **الأمان:** مفتاح Gemini على الخادم، وتصحيح الاختبار خادمي دون كشف الإجابات مسبقًا.
@@ -121,7 +132,7 @@ GEMINI_TTS_VOICE=Sadaltager
 | `GEMINI_TTS_MODEL` | اختياري | نموذج صوت شارح؛ الافتراضي `gemini-3.1-flash-tts-preview` |
 | `GEMINI_TTS_VOICE` | اختياري | بصمة الصوت؛ الافتراضي `Sadaltager` بنبرة تعليمية واسعة المعرفة |
 | `SHARIH_VOICE_PROFILE` | اختياري | تعليمات النبرة واللكنة والسرعة؛ توجد بصمة سعودية افتراضية داخل الخادم |
-| `SHARIH_MAX_LESSONS` | اختياري | عدد الدروس في كل رفع؛ الافتراضي 3 للديمو والحد الأعلى 8 |
+| `SHARIH_MAX_LESSONS` | اختياري | عدد الدروس في كل رفع؛ الافتراضي 3 والحد الأعلى 8 |
 | `SHARIH_DATA_FILE` | اختياري | مسار ملف التخزين المحلي؛ الافتراضي `.data/sharih-store.json` |
 | `ELEVENLABS_API_KEY` | اختياري | مزود صوت احتياطي إذا تعذر Gemini TTS |
 | `ELEVENLABS_VOICE_ID` | اختياري | تحديد صوت ElevenLabs الاحتياطي |
@@ -137,7 +148,7 @@ npm run check
 
 ويشمل ESLint، اختبارات محرك التكيف، فحص TypeScript، وبناء Next.js للإنتاج. كما يشغّل GitHub Actions الفحص نفسه تلقائيًا عند كل تحديث للفرع `main`.
 
-### نتائج التحقق الحي
+### التحقق الوظيفي أثناء تطوير المشروع
 
 - PDF عربي: فُهم مباشرة وربطت الدروس بمراجع الصفحات من المصدر.
 - تسجيل WAV عربي مدته 21.7 ثانية: مرجعان زمنيان نتج عنهما درسان.
@@ -145,14 +156,6 @@ npm run check
 - خطأ بثقة عالية: خفّض إتقان المفهوم واختار سؤالًا تاليًا للمفهوم نفسه.
 - مدرس Gemini أجاب من الدرس وأرفق مرجع `[صفحة 1]`.
 - مفتاح الإجابة والشرح لا يصلان للمتصفح قبل إرسال الإجابة.
-
-## سيناريو العرض في 90 ثانية
-
-1. افتح مادة جُهزت بتشغيل حقيقي مسبقًا حتى لا يضيع وقت التحكيم في انتظار الشبكة.
-2. اعرض مرجع الصفحة أو التوقيت، ثم شغّل ثوانٍ من «صوت شارح» عبر Gemini TTS.
-3. أجب إجابة خاطئة مع ثقة عالية.
-4. اعرض الشرح العلاجي وسبب اختيار السؤال التالي للمفهوم الضعيف.
-5. اختم بخريطة الإتقان. توجد الخطوات والنص الجاهز في [دليل الديمو](./docs/DEMO_RUNBOOK.md).
 
 ## هيكل المشروع
 
@@ -162,14 +165,13 @@ src/lib/agents/          تقسيم المصدر والتوليد والمدرس
 src/lib/utils/gemini.ts  تكامل Gemini متعدد الوسائط
 src/lib/adaptive.ts      حساب الإتقان واختيار السؤال التالي
 tests/                   اختبارات محرك التكيف وحماية الإجابات
-output/presentation/     عرض المشروع النهائي بصيغتي PPTX وPDF
 docs/images/             لقطات موثقة لرحلة الطالب في V3
 ```
 
-## حدود نسخة التحدي
+## حدود النسخة الحالية
 
 - البيانات محفوظة محليًا في ملف JSON وتعود بعد إعادة تشغيل الخادم، لكنها لا تتزامن بين الأجهزة.
-- لا يوجد نظام حسابات في النسخة الحالية؛ النسخة مصممة لديمو فردي محلي أو خادم واحد.
+- لا يوجد نظام حسابات في النسخة الحالية؛ النسخة مصممة للاستخدام الفردي محليًا أو على خادم واحد.
 - نجاح التكامل الحي يتطلب مفتاح Gemini API صالحًا.
 
 ## الفريق
@@ -177,7 +179,7 @@ docs/images/             لقطات موثقة لرحلة الطالب في V3
 - **فيصل محمد الفيفي** — قائد الفريق والمطوّر التقني.
 - **إيلاف فالح العتيبي** — مسؤولة تجربة المستخدم والمحتوى التعليمي.
 
-هذه النسخة هي التسليم الرسمي لمشروع «شارح» في تحدي AI Champion 2026.
+تم تطوير المشروع ضمن تحدي AI Champion 2026 في أكاديمية طويق.
 
 ## المساهمة والأمان
 
